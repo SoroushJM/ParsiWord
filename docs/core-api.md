@@ -3,17 +3,17 @@
 `@parsiword/core` remains one workspace package. Choose the smallest public entry
 for the environment that imports it:
 
-| Entry | Purpose |
-| --- | --- |
-| `@parsiword/core/document` | Settings and direction types, validation, document limits, session controller, shared Markdown context and definitions |
-| `@parsiword/core/host` | Node-safe host services, messages and validators, synchronization, pending edits, settings contracts and errors |
-| `@parsiword/core/ui` | React `EditorApp`, `LocaleProvider`, display theme hook and types |
-| `@parsiword/core/styles.css` | Shared globals, application and locale styles in their existing order |
-| `@parsiword/core/adapters/word` | Word builders and exports, including prepared-context export |
-| `@parsiword/core/adapters/pdf` | PDF exports and assets; load this entry dynamically |
-| `@parsiword/core/adapters/files` | Host-backed Markdown open and Word/PDF/Markdown save operations |
-| `@parsiword/core/adapters/fonts` | Font catalogue, download, cache and document font preparation |
-| `@parsiword/core/errors` | Stable failure codes, translation keys and type guards |
+| Entry                            | Purpose                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `@parsiword/core/document`       | Settings and direction types, validation, document limits, session controller, shared Markdown context and definitions |
+| `@parsiword/core/host`           | Node-safe host services, messages and validators, synchronization, pending edits, settings contracts and errors        |
+| `@parsiword/core/ui`             | React `EditorApp`, `LocaleProvider`, display theme hook and types                                                      |
+| `@parsiword/core/styles.css`     | Shared globals, application and locale styles in their existing order                                                  |
+| `@parsiword/core/adapters/word`  | Word builders and exports, including prepared-context export                                                           |
+| `@parsiword/core/adapters/pdf`   | PDF exports and assets; load this entry dynamically                                                                    |
+| `@parsiword/core/adapters/files` | Host-backed Markdown open and Word/PDF/Markdown save operations                                                        |
+| `@parsiword/core/adapters/fonts` | Font catalogue, download, cache and document font preparation                                                          |
+| `@parsiword/core/errors`         | Stable failure codes, translation keys and type guards                                                                 |
 
 The web/Tauri entry and the VS Code webview import `/ui` and `/styles.css`.
 The extension process imports `/host`, which has no DOM, React, font binary,

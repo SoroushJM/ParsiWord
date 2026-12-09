@@ -7,13 +7,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": [
-      "node",
-      "vscode"
-    ]
+    "types": ["node", "vscode"]
   },
-  "include": [
-    "src/extension.ts",
-    "test/runner.ts"
-  ]
+  "include": ["src/extension.ts", "test/runner.ts"]
 }

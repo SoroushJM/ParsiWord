@@ -216,9 +216,7 @@
           "overlayAvailable": true,
           "highlighted": true,
           "initialLineCount": 1263,
-          "mutatedLineIndexes": [
-            2
-          ],
+          "mutatedLineIndexes": [2],
           "originalLineNodesStillConnected": 1263,
           "finalLineCount": 1263,
           "sourceMatchesExpected": true,
@@ -272,9 +270,7 @@
           "overlayAvailable": true,
           "highlighted": true,
           "initialLineCount": 1263,
-          "mutatedLineIndexes": [
-            2
-          ],
+          "mutatedLineIndexes": [2],
           "originalLineNodesStillConnected": 1263,
           "finalLineCount": 1263,
           "sourceMatchesExpected": true,

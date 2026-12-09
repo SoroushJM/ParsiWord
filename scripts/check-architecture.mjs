@@ -1,28 +1,28 @@
-import ts from 'typescript';
-import { builtinModules } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, resolve, posix } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import ts from "typescript";
+import { builtinModules } from "node:module";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve, posix } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const core = 'packages/core/src/';
+const core = "packages/core/src/";
 const script = /\.[cm]?[jt]sx?$/;
-const normalize = (path) => path.replaceAll('\\', '/');
+const normalize = (path) => path.replaceAll("\\", "/");
 const nodeModules = new Set(
   builtinModules
-    .map((name) => name.replace(/^node:/, ''))
-    .filter((name) => name !== 'buffer'),
+    .map((name) => name.replace(/^node:/, ""))
+    .filter((name) => name !== "buffer"),
 );
 const browserRuntimes =
   /^(?:react(?:-dom)?(?:\/|$)|@tiptap\/|docx$|pdfkit(?:\/|$)|mermaid$|katex$|html-to-image$|@fontsource)/;
 
 /** Read syntax nodes, so comments, quote styles and re-export barrels are handled correctly. */
-export function importEdges(source, filename = 'module.ts') {
+export function importEdges(source, filename = "module.ts") {
   const file = ts.createSourceFile(
     filename,
     source,
     ts.ScriptTarget.Latest,
     true,
-    filename.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    filename.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const edges = [];
   const add = (node, value, kind, typeOnly = false) => {
@@ -47,7 +47,7 @@ export function importEdges(source, filename = 'module.ts') {
           ts.isNamedImports(bindings) &&
           bindings.elements.length > 0 &&
           bindings.elements.every((item) => item.isTypeOnly));
-      add(node, node.moduleSpecifier, 'static', Boolean(onlyTypes));
+      add(node, node.moduleSpecifier, "static", Boolean(onlyTypes));
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
       const onlyTypes =
         node.isTypeOnly ||
@@ -55,30 +55,30 @@ export function importEdges(source, filename = 'module.ts') {
           ts.isNamedExports(node.exportClause) &&
           node.exportClause.elements.length > 0 &&
           node.exportClause.elements.every((item) => item.isTypeOnly));
-      add(node, node.moduleSpecifier, 'static', Boolean(onlyTypes));
+      add(node, node.moduleSpecifier, "static", Boolean(onlyTypes));
     } else if (
       ts.isImportEqualsDeclaration(node) &&
       ts.isExternalModuleReference(node.moduleReference)
     ) {
-      add(node, node.moduleReference.expression, 'static', node.isTypeOnly);
+      add(node, node.moduleReference.expression, "static", node.isTypeOnly);
     } else if (
       ts.isCallExpression(node) &&
       (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
         (ts.isIdentifier(node.expression) &&
-          node.expression.text === 'require'))
+          node.expression.text === "require"))
     ) {
       add(
         node,
         node.arguments[0],
         node.expression.kind === ts.SyntaxKind.ImportKeyword
-          ? 'dynamic'
-          : 'static',
+          ? "dynamic"
+          : "static",
       );
     } else if (
       ts.isImportTypeNode(node) &&
       ts.isLiteralTypeNode(node.argument)
     ) {
-      add(node, node.argument.literal, 'static', true);
+      add(node, node.argument.literal, "static", true);
     }
     ts.forEachChild(node, visit);
   };
@@ -88,14 +88,14 @@ export function importEdges(source, filename = 'module.ts') {
 
 function exportedPath(specifier, exports) {
   const key =
-    specifier === '@parsiword/core'
-      ? '.'
-      : `.${specifier.slice('@parsiword/core'.length)}`;
+    specifier === "@parsiword/core"
+      ? "."
+      : `.${specifier.slice("@parsiword/core".length)}`;
   const exact = exports[key];
-  if (typeof exact === 'string')
-    return `packages/core/${exact.replace(/^\.\//, '')}`;
-  if (key.startsWith('./') && typeof exports['./*'] === 'string')
-    return `packages/core/${exports['./*'].replace(/^\.\//, '').replace('*', key.slice(2))}`;
+  if (typeof exact === "string")
+    return `packages/core/${exact.replace(/^\.\//, "")}`;
+  if (key.startsWith("./") && typeof exports["./*"] === "string")
+    return `packages/core/${exports["./*"].replace(/^\.\//, "").replace("*", key.slice(2))}`;
 }
 
 /** Pure entry point for fixture tests as well as the repository check. */
@@ -114,23 +114,23 @@ export function checkArchitecture(inputFiles, exports = {}) {
     [
       path,
       ...[
-        '.ts',
-        '.tsx',
-        '.js',
-        '.mjs',
-        '.json',
-        '.css',
-        '/index.ts',
-        '/index.tsx',
+        ".ts",
+        ".tsx",
+        ".js",
+        ".mjs",
+        ".json",
+        ".css",
+        "/index.ts",
+        "/index.tsx",
       ].map((suffix) => `${path}${suffix}`),
     ].find((candidate) => files.has(candidate));
   const localTarget = (path, specifier) => {
-    const plain = specifier.split('?')[0];
-    const target = plain.startsWith('.')
+    const plain = specifier.split("?")[0];
+    const target = plain.startsWith(".")
       ? posix.normalize(posix.join(posix.dirname(path), plain))
-      : plain.startsWith('@/')
+      : plain.startsWith("@/")
         ? `${core}${plain.slice(2)}`
-        : plain === '@parsiword/core' || plain.startsWith('@parsiword/core/')
+        : plain === "@parsiword/core" || plain.startsWith("@parsiword/core/")
           ? exportedPath(plain, exports)
           : undefined;
     return target
@@ -138,10 +138,10 @@ export function checkArchitecture(inputFiles, exports = {}) {
       : undefined;
   };
   const forbiddenSdk = (specifier) =>
-    specifier === 'vscode' ||
-    specifier === 'electron' ||
-    specifier.startsWith('@tauri-apps/') ||
-    specifier.startsWith('node:') ||
+    specifier === "vscode" ||
+    specifier === "electron" ||
+    specifier.startsWith("@tauri-apps/") ||
+    specifier.startsWith("node:") ||
     nodeModules.has(specifier);
 
   for (const [path, source] of files) {
@@ -160,7 +160,7 @@ export function checkArchitecture(inputFiles, exports = {}) {
           issue(
             path,
             edge,
-            'Computed module imports are not allowed in core; use a literal path.',
+            "Computed module imports are not allowed in core; use a literal path.",
           );
         else if (forbiddenSdk(edge.specifier))
           issue(
@@ -169,20 +169,20 @@ export function checkArchitecture(inputFiles, exports = {}) {
             `Host SDK or Node builtin is forbidden in core: ${edge.specifier}`,
           );
         if (
-          (edge.specifier === 'remark-parse' ||
-            edge.specifier === 'mdast-util-from-markdown') &&
+          (edge.specifier === "remark-parse" ||
+            edge.specifier === "mdast-util-from-markdown") &&
           path !== `${core}markdown.ts`
         )
           issue(
             path,
             edge,
-            'Markdown grammar belongs to markdown.ts; reuse markdownContext instead.',
+            "Markdown grammar belongs to markdown.ts; reuse markdownContext instead.",
           );
-        if (edge.specifier === 'react-markdown')
+        if (edge.specifier === "react-markdown")
           issue(
             path,
             edge,
-            'A second React Markdown parser must not replace the shared document tree.',
+            "A second React Markdown parser must not replace the shared document tree.",
           );
         const target = edge.specifier && localTarget(path, edge.specifier);
         if (target && !target.path.startsWith(core))
@@ -198,28 +198,28 @@ export function checkArchitecture(inputFiles, exports = {}) {
       ) {
         const target = localTarget(path, edge.specifier);
         const publicEntry = [
-          '.',
-          './document',
-          './host',
-          './ui',
-          './errors',
-          './adapters/word',
-          './adapters/pdf',
-          './adapters/files',
-          './adapters/fonts',
-          './styles.css',
+          ".",
+          "./document",
+          "./host",
+          "./ui",
+          "./errors",
+          "./adapters/word",
+          "./adapters/pdf",
+          "./adapters/files",
+          "./adapters/fonts",
+          "./styles.css",
         ];
         const key =
-          edge.specifier === '@parsiword/core'
-            ? '.'
-            : `.${edge.specifier.slice('@parsiword/core'.length)}`;
+          edge.specifier === "@parsiword/core"
+            ? "."
+            : `.${edge.specifier.slice("@parsiword/core".length)}`;
         if (
           target?.path.startsWith(core) &&
           !(
-            edge.specifier.startsWith('@parsiword/core') &&
+            edge.specifier.startsWith("@parsiword/core") &&
             publicEntry.includes(key)
           ) &&
-          !edge.specifier.endsWith('/default-document.md?raw')
+          !edge.specifier.endsWith("/default-document.md?raw")
         ) {
           issue(
             path,
@@ -237,14 +237,14 @@ export function checkArchitecture(inputFiles, exports = {}) {
       if (visited.has(path)) return;
       visited.add(path);
       for (const edge of edges.get(path) ?? []) {
-        if (!allEdges && (edge.typeOnly || edge.kind === 'dynamic')) continue;
+        if (!allEdges && (edge.typeOnly || edge.kind === "dynamic")) continue;
         inspect(path, edge);
         if (edge.target?.exists) visit(edge.target.path);
       }
     };
     visit(entry);
   };
-  for (const entry of ['host-api.ts', 'document.ts']) {
+  for (const entry of ["host-api.ts", "document.ts"]) {
     visitEntry(
       `${core}${entry}`,
       (path, edge) => {
@@ -252,9 +252,9 @@ export function checkArchitecture(inputFiles, exports = {}) {
           edge.specifier &&
           (browserRuntimes.test(edge.specifier) ||
             /(?:^|\/)(?:App|converter|pdf-export|fonts|math|diagrams|locale)\.[jt]sx?$/.test(
-              edge.target?.path ?? '',
+              edge.target?.path ?? "",
             ) ||
-            edge.target?.path.endsWith('.css'))
+            edge.target?.path.endsWith(".css"))
         ) {
           issue(
             path,
@@ -266,7 +266,7 @@ export function checkArchitecture(inputFiles, exports = {}) {
       true,
     );
   }
-  for (const entry of ['index.ts', 'ui.ts']) {
+  for (const entry of ["index.ts", "ui.ts"]) {
     visitEntry(`${core}${entry}`, (path, edge) => {
       if (edge.target?.path === `${core}DocumentPreview.tsx`)
         issue(
@@ -275,9 +275,9 @@ export function checkArchitecture(inputFiles, exports = {}) {
           `The compatibility Markdown renderer must not enter ${entry}.`,
         );
       if (
-        edge.specifier === 'pdfkit' ||
+        edge.specifier === "pdfkit" ||
         /(?:^|\/)(?:pdf-export|adapters\/pdf)\.[jt]sx?$/.test(
-          edge.target?.path ?? '',
+          edge.target?.path ?? "",
         )
       )
         issue(
@@ -299,14 +299,14 @@ export function readArchitectureFiles(root) {
       const path = `${directory}/${item.name}`;
       if (item.isDirectory()) walk(path);
       else if (/\.(?:[cm]?[jt]sx?|json|css|md)$/.test(path))
-        files[normalize(path)] = readFileSync(resolve(root, path), 'utf8');
+        files[normalize(path)] = readFileSync(resolve(root, path), "utf8");
     }
   };
   for (const directory of [
-    'packages/core/src',
-    'apps/parsiword/src',
-    'apps/vscode/src',
-    'apps/vscode/webview',
+    "packages/core/src",
+    "apps/parsiword/src",
+    "apps/vscode/src",
+    "apps/vscode/webview",
   ])
     walk(directory);
   return files;
@@ -316,16 +316,16 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const manifest = JSON.parse(
-    readFileSync(resolve(root, 'packages/core/package.json'), 'utf8'),
+    readFileSync(resolve(root, "packages/core/package.json"), "utf8"),
   );
   const issues = checkArchitecture(
     readArchitectureFiles(root),
     manifest.exports,
   );
   if (issues.length) {
-    process.stderr.write(`${issues.join('\n')}\n`);
+    process.stderr.write(`${issues.join("\n")}\n`);
     process.exitCode = 1;
-  } else process.stdout.write('Architecture boundaries passed.\n');
+  } else process.stdout.write("Architecture boundaries passed.\n");
 }

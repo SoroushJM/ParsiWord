@@ -30,16 +30,16 @@ No GitHub workflow was used for these tests.
 The prescribed `pnpm run ui:capture` helper produced these real Chromium images,
 with the requested display preference seeded only in a temporary profile:
 
-| Capture in `artifacts/` | Viewport | Scope |
-| --- | --- | --- |
-| `implementation-theme-desktop-light.png` | 1366×900 | Existing web identity, compact controls, light document |
-| `implementation-theme-desktop-dark.png` | 1366×900 | Dark source and rich surfaces |
-| `implementation-theme-320-en-light.png` | 320×780 | English interface, narrow preview |
-| `implementation-theme-mobile-source-dark.png` | 393×851 | Dark mobile source |
-| `implementation-theme-mobile-rich-dark.png` | 393×851 | Dark mobile rich view |
-| `implementation-theme-320-rich-dark-scrolled.png` | 320×780 | Scrolled sticky view switch and toolbar |
-| `implementation-theme-document-dark.png` | 1366×900 | Text, code, equations, table and diagram |
-| `implementation-theme-document-dark-final.png` | 1366×900 | Final equation color correction and integrated document rendering |
+| Capture in `artifacts/`                           | Viewport | Scope                                                             |
+| ------------------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `implementation-theme-desktop-light.png`          | 1366×900 | Existing web identity, compact controls, light document           |
+| `implementation-theme-desktop-dark.png`           | 1366×900 | Dark source and rich surfaces                                     |
+| `implementation-theme-320-en-light.png`           | 320×780  | English interface, narrow preview                                 |
+| `implementation-theme-mobile-source-dark.png`     | 393×851  | Dark mobile source                                                |
+| `implementation-theme-mobile-rich-dark.png`       | 393×851  | Dark mobile rich view                                             |
+| `implementation-theme-320-rich-dark-scrolled.png` | 320×780  | Scrolled sticky view switch and toolbar                           |
+| `implementation-theme-document-dark.png`          | 1366×900 | Text, code, equations, table and diagram                          |
+| `implementation-theme-document-dark-final.png`    | 1366×900 | Final equation color correction and integrated document rendering |
 
 These were individually viewed and reviewed by the supervisor. The capture
 reports record resolved theme and stored preference; none reported horizontal
@@ -88,12 +88,12 @@ Dark KaTeX and pane-heading icons received additional display-only color rules
 after visual review exposed their low contrast. The subsequent native run on
 VS Code 1.143.1 measured the following actual host colors:
 
-| Host theme | Source, rich text and math contrast | Pane icon contrast |
-| --- | --- | --- |
-| Default Light Modern | 11.20:1 | 5.94:1 |
-| Default Dark Modern | 10.26:1 | 7.16:1 |
-| Default High Contrast | 21.00:1 | 7.01:1 |
-| Default High Contrast Light | 14.55:1 | 8.98:1 |
+| Host theme                  | Source, rich text and math contrast | Pane icon contrast |
+| --------------------------- | ----------------------------------- | ------------------ |
+| Default Light Modern        | 11.20:1                             | 5.94:1             |
+| Default Dark Modern         | 10.26:1                             | 7.16:1             |
+| Default High Contrast       | 21.00:1                             | 7.01:1             |
+| Default High Contrast Light | 14.55:1                             | 8.98:1             |
 
 All four transitions retained `body.vscode-shell`, matching VS Code's Segoe UI
 font token at 13px while the source remained Vazirmatn at 14px and rich content

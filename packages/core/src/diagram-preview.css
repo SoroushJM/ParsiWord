@@ -31,4 +31,6 @@
   text-align: center;
 }
 
-.mermaid-diagram[data-diagram-theme="dark"] .mermaid-canvas { background: #1f2020; }
+.mermaid-diagram[data-diagram-theme="dark"] .mermaid-canvas {
+  background: #1f2020;
+}

@@ -1,6 +1,6 @@
-import { paragraphBaseDirection } from './word-direction';
+import { paragraphBaseDirection } from "./word-direction";
 
-export type Direction = 'rtl' | 'auto' | 'ltr';
+export type Direction = "rtl" | "auto" | "ltr";
 export type ExportSettings = {
   title: string;
   direction: Direction;
@@ -9,8 +9,15 @@ export type ExportSettings = {
   fontFamily: string;
 };
 export const defaultSettings: ExportSettings = {
-  title: 'یادداشت من', direction: 'auto', fontSize: 12, alignmentOnly: false, fontFamily: 'Vazirmatn',
+  title: "یادداشت من",
+  direction: "auto",
+  fontSize: 12,
+  alignmentOnly: false,
+  fontFamily: "Vazirmatn",
 };
-export function paragraphDirection(text: string, mode: Direction): 'rtl' | 'ltr' {
-  return mode === 'auto' ? paragraphBaseDirection(text) : mode;
+export function paragraphDirection(
+  text: string,
+  mode: Direction,
+): "rtl" | "ltr" {
+  return mode === "auto" ? paragraphBaseDirection(text) : mode;
 }

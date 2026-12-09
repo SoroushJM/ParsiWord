@@ -43,10 +43,10 @@ Choose the signing mode explicitly when running it:
   alias fails the key preflight before the native build. This mode does not
   generate a replacement key.
 
-| Repository secret | Value |
-| --- | --- |
-| `PARSIWORD_ANDROID_PREVIEW_KEYSTORE_BASE64` | Base64 of the existing external `preview.keystore` file; alias `parsiword-preview`. |
-| `PARSIWORD_ANDROID_PREVIEW_PASSWORD` | Existing keystore/key password, one line without a trailing newline. The same password must unlock both. |
+| Repository secret                           | Value                                                                                                    |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `PARSIWORD_ANDROID_PREVIEW_KEYSTORE_BASE64` | Base64 of the existing external `preview.keystore` file; alias `parsiword-preview`.                      |
+| `PARSIWORD_ANDROID_PREVIEW_PASSWORD`        | Existing keystore/key password, one line without a trailing newline. The same password must unlock both. |
 
 Retain the original key securely. On a local machine, the following Python
 command writes a base64 file beside a private keystore; put that file's contents

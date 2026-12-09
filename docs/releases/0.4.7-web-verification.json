@@ -115,10 +115,7 @@
   "downloadedFontEmbedding": {
     "Roboto": {
       "document": "Roboto.docx",
-      "usedFamilies": [
-        "Roboto",
-        "Vazirmatn"
-      ],
+      "usedFamilies": ["Roboto", "Vazirmatn"],
       "faces": [
         {
           "family": "Roboto",
@@ -158,9 +155,7 @@
     },
     "NotoNaskhArabic": {
       "document": "NotoNaskhArabic.docx",
-      "usedFamilies": [
-        "Noto Naskh Arabic"
-      ],
+      "usedFamilies": ["Noto Naskh Arabic"],
       "faces": [
         {
           "family": "Noto Naskh Arabic",

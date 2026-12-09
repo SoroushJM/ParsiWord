@@ -331,9 +331,7 @@
         "overlayAvailable": true,
         "highlighted": true,
         "initialLineCount": 4,
-        "mutatedLineIndexes": [
-          2
-        ],
+        "mutatedLineIndexes": [2],
         "originalLineNodesStillConnected": 4,
         "finalLineCount": 4,
         "sourceMatchesExpected": true,
@@ -671,9 +669,7 @@
         "overlayAvailable": true,
         "highlighted": true,
         "initialLineCount": 4014,
-        "mutatedLineIndexes": [
-          2014
-        ],
+        "mutatedLineIndexes": [2014],
         "originalLineNodesStillConnected": 4014,
         "finalLineCount": 4014,
         "sourceMatchesExpected": true,
@@ -1019,9 +1015,7 @@
         "overlayAvailable": true,
         "highlighted": true,
         "initialLineCount": 4,
-        "mutatedLineIndexes": [
-          2
-        ],
+        "mutatedLineIndexes": [2],
         "originalLineNodesStillConnected": 4,
         "finalLineCount": 4,
         "sourceMatchesExpected": true,

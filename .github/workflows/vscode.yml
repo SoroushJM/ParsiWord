@@ -3,49 +3,49 @@ on:
   workflow_dispatch:
     inputs:
       native_only:
-        description: 'Run the full native extension suite only (editor checks already passed)'
+        description: "Run the full native extension suite only (editor checks already passed)"
         type: boolean
         default: false
   push:
     branches: [main]
     paths:
       [
-        'apps/vscode/**',
-        'apps/parsiword/src/**',
-        'apps/parsiword/package.json',
-        'apps/parsiword/vite.config.ts',
-        'apps/parsiword/index.html',
-        'apps/parsiword/en/**',
-        'packages/core/**',
-        'tests/**',
-        'scripts/**',
-        'package.json',
-        'pnpm-lock.yaml',
-        'pnpm-workspace.yaml',
-        'tsconfig*.json',
-        '*vite*.ts',
-        'playwright.config.ts',
-        '.github/workflows/vscode.yml',
+        "apps/vscode/**",
+        "apps/parsiword/src/**",
+        "apps/parsiword/package.json",
+        "apps/parsiword/vite.config.ts",
+        "apps/parsiword/index.html",
+        "apps/parsiword/en/**",
+        "packages/core/**",
+        "tests/**",
+        "scripts/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "*vite*.ts",
+        "playwright.config.ts",
+        ".github/workflows/vscode.yml",
       ]
   pull_request:
     paths:
       [
-        'apps/vscode/**',
-        'apps/parsiword/src/**',
-        'apps/parsiword/package.json',
-        'apps/parsiword/vite.config.ts',
-        'apps/parsiword/index.html',
-        'apps/parsiword/en/**',
-        'packages/core/**',
-        'tests/**',
-        'scripts/**',
-        'package.json',
-        'pnpm-lock.yaml',
-        'pnpm-workspace.yaml',
-        'tsconfig*.json',
-        '*vite*.ts',
-        'playwright.config.ts',
-        '.github/workflows/vscode.yml',
+        "apps/vscode/**",
+        "apps/parsiword/src/**",
+        "apps/parsiword/package.json",
+        "apps/parsiword/vite.config.ts",
+        "apps/parsiword/index.html",
+        "apps/parsiword/en/**",
+        "packages/core/**",
+        "tests/**",
+        "scripts/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "*vite*.ts",
+        "playwright.config.ts",
+        ".github/workflows/vscode.yml",
       ]
 permissions:
   contents: read
@@ -68,7 +68,7 @@ jobs:
       - run: pnpm run test:ui --project chromium
       - run: pnpm run test:ui tests/tikz.spec.ts --project webkit --workers 1
         env:
-          PW_WEBKIT: '1'
+          PW_WEBKIT: "1"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

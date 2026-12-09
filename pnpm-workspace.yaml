@@ -4,7 +4,7 @@ packages:
   - apps/vscode
 
 onlyBuiltDependencies:
-  - '@vscode/vsce-sign'
+  - "@vscode/vsce-sign"
   - esbuild
   - fsevents
   - keytar

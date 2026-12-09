@@ -21,17 +21,17 @@
 
 ## شواهد نهایی
 
-| بررسی | نتیجه و دامنه |
-| --- | --- |
-| `pnpm test` | **۱۰۳۳ پاس در ۲۵ فایل** پس از آخرین اصلاح مهاجرت تنظیمات؛ `artifacts/final-unit.log` |
-| `pnpm run check:architecture` | پاس؛ مسیر host در Node بدون DOM، API سازگار، PDF تنبل و ممنوعیت import میزبان در core |
-| `pnpm run build` | پاس؛ `artifacts/final-build.log`؛ هشدار قبلی chunk بزرگ‌تر از ۵۰۰kB باقی است |
-| مجموعهٔ موجود Chromium | ۵۵ مورد: اجرای کامل ۵۱ پاس/۴ شکست، سپس هر چهار شکست با فرمان متمرکز پاس؛ ادعای یک اجرای ۵۵/۵۵ نیست |
-| VS Code واقعی 1.143.1 | **۳۱ بررسی پاس**؛ delayed ack/Save/IME/recovery/history/سه نما/خروجی/چهار تم/Tab در ۴۰۰px؛ گزارش [میزبان](vscode-session-validation.md) |
-| اصلاح نهایی HC Light | شاهد native کوچک قبل/بعد: token سفید روی سفید → رنگ editor با کنتراست ۱۴٫۵۵؛ متن و overlay دقیقاً برابر. suite ۳۱تایی پس از این CSS دوباره اجرا نشد؛ `syntax-hc-light-after.json/png` |
-| استقلال خروجی از تم | دو context تازه، فونت/KaTeX/Mermaid واقعی، برابری XML/style/media ورد و متن/operator/image PDF؛ شناسه/metadata ناپایدار مستثنا |
-| تصاویر | سرپرست هفت تصویر وب، چهار پوستهٔ native، سه نمای ۴۰۰px و HC Light اصلاح‌شده را دید؛ [گزارش ظاهر](display-theme-and-native-shell.md) |
-| بستهٔ محلی | `pnpm run package:vscode` پاس؛ `artifacts/parsiword-vscode-0.1.0.vsix`؛ نصب یا انتشار خودکار نشده |
+| بررسی                         | نتیجه و دامنه                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm test`                   | **۱۰۳۳ پاس در ۲۵ فایل** پس از آخرین اصلاح مهاجرت تنظیمات؛ `artifacts/final-unit.log`                                                                                                 |
+| `pnpm run check:architecture` | پاس؛ مسیر host در Node بدون DOM، API سازگار، PDF تنبل و ممنوعیت import میزبان در core                                                                                                |
+| `pnpm run build`              | پاس؛ `artifacts/final-build.log`؛ هشدار قبلی chunk بزرگ‌تر از ۵۰۰kB باقی است                                                                                                         |
+| مجموعهٔ موجود Chromium         | ۵۵ مورد: اجرای کامل ۵۱ پاس/۴ شکست، سپس هر چهار شکست با فرمان متمرکز پاس؛ ادعای یک اجرای ۵۵/۵۵ نیست                                                                                   |
+| VS Code واقعی 1.143.1         | **۳۱ بررسی پاس**؛ delayed ack/Save/IME/recovery/history/سه نما/خروجی/چهار تم/Tab در ۴۰۰px؛ گزارش [میزبان](vscode-session-validation.md)                                              |
+| اصلاح نهایی HC Light          | شاهد native کوچک قبل/بعد: token سفید روی سفید → رنگ editor با کنتراست ۱۴٫۵۵؛ متن و overlay دقیقاً برابر. suite ۳۱تایی پس از این CSS دوباره اجرا نشد؛ `syntax-hc-light-after.json/png` |
+| استقلال خروجی از تم           | دو context تازه، فونت/KaTeX/Mermaid واقعی، برابری XML/style/media ورد و متن/operator/image PDF؛ شناسه/metadata ناپایدار مستثنا                                                       |
+| تصاویر                        | سرپرست هفت تصویر وب، چهار پوستهٔ native، سه نمای ۴۰۰px و HC Light اصلاح‌شده را دید؛ [گزارش ظاهر](display-theme-and-native-shell.md)                                                   |
+| بستهٔ محلی                     | `pnpm run package:vscode` پاس؛ `artifacts/parsiword-vscode-0.1.0.vsix`؛ نصب یا انتشار خودکار نشده                                                                                    |
 
 چهار شکست integration به این شکل بسته شدند: `alignmentOnly:true` قدیمی اشتباهاً حفظ شده بود؛ migration دوباره آن را مطابق رفتار پیشین غیرفعال می‌کند و تست Word اصلی بدون تغییر پاس شد. دو تست burst/scroll انتظار فاصلهٔ literal تازه داشتند؛ اکنون متن کامل rendered، source دقیق پیش/پس از درج و محتوای کامل فقط ناحیهٔ تازه را مستقل می‌سنجند. تست اعلان به جای `.last()`، خطای واقعی را با پیام و visibility پیدا می‌کند؛ Sonner اعلان تازه را اول قرار می‌دهد.
 

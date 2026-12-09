@@ -59,7 +59,7 @@ XeLaTeX runtime is downloaded when first used and can then be reused offline.
 
 Preview displays all compiled PDF pages. Word embeds each page as a separate
 PNG with the unchanged source in alternative-text metadata, fitting the Word
-page. Text *inside* that page image is not editable Word text. Surrounding
+page. Text _inside_ that page image is not editable Word text. Surrounding
 Markdown remains editable Word content. PDF export inserts original TeX PDF
 pages between the surrounding Markdown pages: Persian glyphs, equations and
 TikZ paths stay vector, with text extraction. Some XeTeX glyph mappings use

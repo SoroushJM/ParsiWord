@@ -11,12 +11,7 @@
   "nativeExtraction": true,
   "nativeBytes": 10904616,
   "nativeCompressedBytes": 7197608,
-  "elfLoadAlignments": [
-    16384,
-    16384,
-    16384,
-    16384
-  ],
+  "elfLoadAlignments": [16384, 16384, 16384, 16384],
   "frontendBundle": "index-Dx2gQGJ1.js",
   "signatureVerified": true,
   "zipCrcVerified": true,

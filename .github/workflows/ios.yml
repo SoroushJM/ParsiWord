@@ -20,7 +20,7 @@ jobs:
       - run: pnpm exec playwright install webkit
       - run: pnpm run test:ui --project webkit
         env:
-          PW_WEBKIT: '1'
+          PW_WEBKIT: "1"
       - run: pnpm run ios:init
       - run: pnpm run ios:simulator
       - name: Preserve app bundle metadata

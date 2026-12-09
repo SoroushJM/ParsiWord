@@ -11,12 +11,7 @@
   "nativeExtraction": true,
   "nativeBytes": 10908712,
   "nativeCompressedBytes": 7199200,
-  "elfLoadAlignments": [
-    16384,
-    16384,
-    16384,
-    16384
-  ],
+  "elfLoadAlignments": [16384, 16384, 16384, 16384],
   "frontendBundle": "index-DEtVFZ3-.js",
   "signatureVerified": true,
   "zipCrcVerified": true,
@@ -25,8 +20,5 @@
   "comparedWith": "ParsiWord-0.4.5-preview-arm64.apk",
   "comparisonApkSha256": "b631741d5982d20521d22da599e490ac434409080c99c2c6e5c5c9d182a327c2",
   "signingKeyMatchesComparison": true,
-  "signatureSchemesVerified": [
-    "v2",
-    "v3"
-  ]
+  "signatureSchemesVerified": ["v2", "v3"]
 }

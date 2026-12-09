@@ -12,9 +12,9 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import { MarkdownTable } from "./rich-table";
-import { PreviewBounds, usePreviewBounds } from './preview-bounds';
-import { replaceMarkdown } from './replace-markdown';
-import { useTableScroll } from './table-scroll';
+import { PreviewBounds, usePreviewBounds } from "./preview-bounds";
+import { replaceMarkdown } from "./replace-markdown";
+import { useTableScroll } from "./table-scroll";
 import type { Direction } from "./document-model";
 import { parseRichMarkdown, type SourcePosition } from "./rich-editor-markdown";
 import { RichSourceDocument, replaceRichSourceState } from "./rich-source";
@@ -68,7 +68,7 @@ type Props = {
   diff?: DiffSide;
   onEditor?: (editor: Editor | null, source?: RichSourceDocument) => void;
   resolveImage?: (source: string) => Promise<string | null>;
-  openLink?: EditorHost['openLink'];
+  openLink?: EditorHost["openLink"];
 };
 
 export const EditablePreview = memo(function EditablePreview({
@@ -92,7 +92,7 @@ export const EditablePreview = memo(function EditablePreview({
   const { t } = useLocale();
   const article = useRef<HTMLElement>(null);
   const previewWidth = usePreviewBounds(article);
-  useTableScroll(article, t('جدول؛ اسکرول افقی'));
+  useTableScroll(article, t("جدول؛ اسکرول افقی"));
   const onChangeRef = useRef(onChange);
   const applied = useRef(markdown);
   const source = useRef(markdown);
@@ -234,19 +234,25 @@ export const EditablePreview = memo(function EditablePreview({
       },
       handleDOMEvents: {
         click: (view, event) => {
-          if (event.button !== 0 || !(event.ctrlKey || event.metaKey)) return false;
-          const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+          if (event.button !== 0 || !(event.ctrlKey || event.metaKey))
+            return false;
+          const anchor =
+            event.target instanceof Element
+              ? event.target.closest("a[href]")
+              : null;
           if (!anchor || !view.dom.contains(anchor)) return false;
           // Keep ordinary clicks available for editing. Follow modifier clicks
           // even in read-only Git previews, without navigating the editor itself.
           event.preventDefault();
-          const href = anchor.getAttribute('href');
+          const href = anchor.getAttribute("href");
           if (isMarkdownLink(href)) {
             if (linkOpener.current) {
-              void linkOpener.current(href).catch(() => toast.error(t(errorMessages.HOST_REQUEST_FAILED)));
+              void linkOpener
+                .current(href)
+                .catch(() => toast.error(t(errorMessages.HOST_REQUEST_FAILED)));
             } else {
               const url = externalLinkUrl(href, anchor.ownerDocument.baseURI);
-              if (url) window.open(url, '_blank', 'noopener,noreferrer');
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
             }
           }
           return true;
@@ -266,7 +272,8 @@ export const EditablePreview = memo(function EditablePreview({
       // Markdown spelling can change while the rendered ProseMirror document
       // stays equal (entities, mark delimiters, CRLF). Tiptap intentionally
       // skips onUpdate for that case; the source ledger must still publish it.
-      if (!transaction.docChanged || transaction.getMeta('preventUpdate')) return;
+      if (!transaction.docChanged || transaction.getMeta("preventUpdate"))
+        return;
       externalSyncVersion.current++;
       const next = ledger.current.commit(editor.state.doc, editor.state).text;
       applied.current = next;
@@ -304,16 +311,22 @@ export const EditablePreview = memo(function EditablePreview({
       externalPositions.current = parsed.positions;
       try {
         if (retainExternalHistory) {
-          replaceMarkdown(editor, ledger.current, ledger.current.snapshot(editor.state.doc).text, markdown, true);
+          replaceMarkdown(
+            editor,
+            ledger.current,
+            ledger.current.snapshot(editor.state.doc).text,
+            markdown,
+            true,
+          );
         } else {
-        editor.view.updateState(
-          replaceRichSourceState(editor.state, parsed.document),
-        );
-        preserveSources(editor, markdown, parsed);
-        // External native Undo/Redo replaces state directly. Notify Tiptap's
-        // transaction subscribers so contextual tools reflect the new table
-        // shape without waiting for another click or creating a source edit.
-        editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
+          editor.view.updateState(
+            replaceRichSourceState(editor.state, parsed.document),
+          );
+          preserveSources(editor, markdown, parsed);
+          // External native Undo/Redo replaces state directly. Notify Tiptap's
+          // transaction subscribers so contextual tools reflect the new table
+          // shape without waiting for another click or creating a source edit.
+          editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
         }
       } finally {
         externalPositions.current = null;
@@ -323,7 +336,13 @@ export const EditablePreview = memo(function EditablePreview({
     return () => {
       active = false;
     };
-  }, [markdown, editor, scheduleAnnotation, preserveSources, retainExternalHistory]);
+  }, [
+    markdown,
+    editor,
+    scheduleAnnotation,
+    preserveSources,
+    retainExternalHistory,
+  ]);
   useLayoutEffect(() => {
     if (!editor) return;
     editor.view.dom.dir = direction === "auto" ? "auto" : direction;
@@ -357,38 +376,38 @@ export const EditablePreview = memo(function EditablePreview({
         <RichToolbar editor={editor} readOnly={readOnly} />
       )}
       <ImageResolverContext.Provider value={resolveImage}>
-      <PreviewBounds.Provider value={previewWidth}>
-        <article
-          ref={article}
-          className="editable-preview-content"
-          data-empty={!markdown.trim()}
-        >
-          <EditorContent editor={editor} />
-          {!markdown.trim() && (
-            <Empty className="rich-empty">
-              <EmptyHeader>
-                <EmptyTitle>{t("هنوز چیزی ننوشته‌ای.")}</EmptyTitle>
-                <EmptyDescription>
-                  {t(
-                    readOnly
-                      ? "برای نوشتن، ویرایش Markdown را باز کن."
-                      : "اینجا بنویس یا از ویرایش Markdown شروع کن.",
-                  )}
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onStartWriting}
-                >
-                  {t("شروع نوشتن")}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          )}
-        </article>
-      </PreviewBounds.Provider>
+        <PreviewBounds.Provider value={previewWidth}>
+          <article
+            ref={article}
+            className="editable-preview-content"
+            data-empty={!markdown.trim()}
+          >
+            <EditorContent editor={editor} />
+            {!markdown.trim() && (
+              <Empty className="rich-empty">
+                <EmptyHeader>
+                  <EmptyTitle>{t("هنوز چیزی ننوشته‌ای.")}</EmptyTitle>
+                  <EmptyDescription>
+                    {t(
+                      readOnly
+                        ? "برای نوشتن، ویرایش Markdown را باز کن."
+                        : "اینجا بنویس یا از ویرایش Markdown شروع کن.",
+                    )}
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onStartWriting}
+                  >
+                    {t("شروع نوشتن")}
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            )}
+          </article>
+        </PreviewBounds.Provider>
       </ImageResolverContext.Provider>
     </>
   );

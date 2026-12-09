@@ -11,7 +11,7 @@ Write Persian, Arabic, English, and mixed RTL/LTR documents in Markdown. Edit th
 
 ![ParsiWord showing Persian Markdown source beside an editable preview of a TikZ circle with two radii, an angle, and a chord.](docs/images/parsiword-editor.png)
 
-*The web editor running locally with the [geometry example](examples/tikz-geometry.md). The interface language and document direction are independent.*
+_The web editor running locally with the [geometry example](examples/tikz-geometry.md). The interface language and document direction are independent._
 
 ## Why ParsiWord?
 
@@ -21,12 +21,12 @@ Use it for technical documentation, study notes, user guides, and mathematics qu
 
 ## Use it now
 
-| Platform | Start here |
-| --- | --- |
-| **Web** | [English](https://soroushjm.github.io/ParsiWord/en/) or [فارسی](https://soroushjm.github.io/ParsiWord/) — no installation. |
+| Platform    | Start here                                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Web**     | [English](https://soroushjm.github.io/ParsiWord/en/) or [فارسی](https://soroushjm.github.io/ParsiWord/) — no installation.                                   |
 | **VS Code** | Download `parsiword-vscode-*.vsix` from [GitHub Releases](https://github.com/SoroushJM/ParsiWord/releases), then choose **Extensions → Install from VSIX…**. |
-| **Android** | Download the Preview `.apk` from [GitHub Releases](https://github.com/SoroushJM/ParsiWord/releases). Android 7+; ARM64 only. |
-| **Windows** | Download the `*_x64-setup.exe` installer from [GitHub Releases](https://github.com/SoroushJM/ParsiWord/releases). |
+| **Android** | Download the Preview `.apk` from [GitHub Releases](https://github.com/SoroushJM/ParsiWord/releases). Android 7+; ARM64 only.                                 |
+| **Windows** | Download the `*_x64-setup.exe` installer from [GitHub Releases](https://github.com/SoroushJM/ParsiWord/releases).                                            |
 
 Native downloads are **Preview releases**. Each release includes build information and SHA-256 checksums. Linux, macOS, and iOS build targets are also present in the source; see the [platform guide](docs/platforms.md) for requirements and recorded validation.
 
@@ -83,13 +83,13 @@ Online images must allow CORS for web export. Unavailable preview images retain 
 
 ### Code, equations, and diagrams
 
-| Content | Input | Preview and editing |
-| --- | --- | --- |
-| **Highlighted code** | A code fence with a language such as `typescript` or `python` | Syntax colors and a language label; unrecognized languages remain plain text. |
-| **LaTeX equations** | `$...$`, `$$` on separate lines, or `math` / `tex` / `latex` fences | Fractions, roots, powers, sums, integrals, matrices, and other supported KaTeX expressions. Select an equation to edit its LaTeX. |
-| **Mermaid** | A `mermaid` fence | Flowcharts, sequence diagrams, and other engine-supported diagrams; edit the diagram source from the preview. Wide diagrams can be scrolled horizontally. |
-| **TikZ and PGFPlots** | A `tikz` or `tikzpicture` fence | Real local TeX/PGF compilation for geometry and plots. Edit the source in a draft dialog; Apply updates the document, Cancel leaves it unchanged. |
-| **Full Persian LaTeX documents** | A `xelatex` or `latex-document` fence; `latex` / `tex` with `\documentclass` also works | Local XeLaTeX/XePersian compilation, Persian text and labels, multi-page preview, and expandable compiler logs when a document fails. |
+| Content                          | Input                                                                                   | Preview and editing                                                                                                                                       |
+| -------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Highlighted code**             | A code fence with a language such as `typescript` or `python`                           | Syntax colors and a language label; unrecognized languages remain plain text.                                                                             |
+| **LaTeX equations**              | `$...$`, `$$` on separate lines, or `math` / `tex` / `latex` fences                     | Fractions, roots, powers, sums, integrals, matrices, and other supported KaTeX expressions. Select an equation to edit its LaTeX.                         |
+| **Mermaid**                      | A `mermaid` fence                                                                       | Flowcharts, sequence diagrams, and other engine-supported diagrams; edit the diagram source from the preview. Wide diagrams can be scrolled horizontally. |
+| **TikZ and PGFPlots**            | A `tikz` or `tikzpicture` fence                                                         | Real local TeX/PGF compilation for geometry and plots. Edit the source in a draft dialog; Apply updates the document, Cancel leaves it unchanged.         |
+| **Full Persian LaTeX documents** | A `xelatex` or `latex-document` fence; `latex` / `tex` with `\documentclass` also works | Local XeLaTeX/XePersian compilation, Persian text and labels, multi-page preview, and expandable compiler logs when a document fails.                     |
 
 <details>
 <summary>All 36 bundled code languages</summary>
@@ -138,12 +138,12 @@ For a complete Persian exam sheet, use the XeLaTeX/XePersian path with the bundl
 
 ### Word, PDF, and Markdown exports
 
-| Content | Word (DOCX) | PDF |
-| --- | --- | --- |
-| Markdown text, headings, lists, tables, and code | Editable document content with embedded fonts | Searchable text with embedded fonts |
-| Ordinary LaTeX equations | Editable Word equations | Rendered images |
-| Markdown images, Mermaid, and standalone TikZ drawings | Embedded images | Embedded images |
-| Complete XeLaTeX/XePersian documents | A page image for each compiled page, with source metadata | Original vector PDF pages, with text extraction |
+| Content                                                | Word (DOCX)                                               | PDF                                             |
+| ------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------- |
+| Markdown text, headings, lists, tables, and code       | Editable document content with embedded fonts             | Searchable text with embedded fonts             |
+| Ordinary LaTeX equations                               | Editable Word equations                                   | Rendered images                                 |
+| Markdown images, Mermaid, and standalone TikZ drawings | Embedded images                                           | Embedded images                                 |
+| Complete XeLaTeX/XePersian documents                   | A page image for each compiled page, with source metadata | Original vector PDF pages, with text extraction |
 
 - **Shared settings:** title, direction, font, and text size apply to both document formats. Pages use A4 with consistent margins; long content is paginated.
 - **UTF-8 Markdown:** save the current logical source without a BOM, preserving its escapes and line endings. Empty Markdown documents can be saved too.
@@ -202,29 +202,29 @@ PowerShell: `$env:VITE_SAMPLE_LIBRARY='false'; pnpm run build`. Remove that
 environment override to restore the default. The decision and behavior are recorded
 in [ADR 0011](docs/adr/0011-responsive-tables-and-sample-library.md).
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm run build` | Type-check and build the website into `dist/`. |
-| `pnpm run preview` | Serve the production web build locally. |
-| `pnpm test` | Run the unit tests. |
-| `pnpm run check:architecture` | Check shared-core API and dependency boundaries. |
-| `pnpm run test:ui` | Run browser integration tests; install Chromium first with `pnpm exec playwright install chromium`. |
-| `pnpm exec playwright test --config playwright.production.config.ts` | After `pnpm run build`, test responsive tables and the sample library against the local production build. |
-| `node scripts/check-sample-library-build.mjs enabled dist` | Verify library assets are included; use `disabled <directory>` to verify a build made with `VITE_SAMPLE_LIBRARY=false`. |
-| `pnpm run package:vscode` | Build a VSIX in `artifacts/parsiword-vscode-<version>.vsix`. |
-| `pnpm run test:vscode` | Run integration tests in an isolated VS Code profile. |
-| `pnpm run samples:build` / `pnpm run samples:check` | Regenerate or verify the starter document after changing its sources. |
-| `pnpm run ui:capture` | Capture the running web interface; see the [capture guide](docs/ui-capture.md). |
+| Command                                                              | Purpose                                                                                                                 |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`                                                     | Type-check and build the website into `dist/`.                                                                          |
+| `pnpm run preview`                                                   | Serve the production web build locally.                                                                                 |
+| `pnpm test`                                                          | Run the unit tests.                                                                                                     |
+| `pnpm run check:architecture`                                        | Check shared-core API and dependency boundaries.                                                                        |
+| `pnpm run test:ui`                                                   | Run browser integration tests; install Chromium first with `pnpm exec playwright install chromium`.                     |
+| `pnpm exec playwright test --config playwright.production.config.ts` | After `pnpm run build`, test responsive tables and the sample library against the local production build.               |
+| `node scripts/check-sample-library-build.mjs enabled dist`           | Verify library assets are included; use `disabled <directory>` to verify a build made with `VITE_SAMPLE_LIBRARY=false`. |
+| `pnpm run package:vscode`                                            | Build a VSIX in `artifacts/parsiword-vscode-<version>.vsix`.                                                            |
+| `pnpm run test:vscode`                                               | Run integration tests in an isolated VS Code profile.                                                                   |
+| `pnpm run samples:build` / `pnpm run samples:check`                  | Regenerate or verify the starter document after changing its sources.                                                   |
+| `pnpm run ui:capture`                                                | Capture the running web interface; see the [capture guide](docs/ui-capture.md).                                         |
 
 Native builds additionally require Rust and the platform's Tauri toolchain:
 
-| Target | Command | Requirements |
-| --- | --- | --- |
-| Android ARM64 | `pnpm run android:apk` | Android SDK/NDK, JDK, and signing configuration. See [Android packaging](docs/android-packaging.md) for signed Preview builds. |
-| Windows | `pnpm run windows:build` | MSVC build tools and WebView2. |
-| Linux | `pnpm run linux:build` | GTK/WebKitGTK development dependencies. |
-| macOS | `pnpm run macos:build` | macOS and Xcode command-line tools. |
-| iOS | `pnpm run ios:init`, then `pnpm run ios:build` | macOS, Xcode, and device signing/provisioning. |
+| Target        | Command                                        | Requirements                                                                                                                   |
+| ------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Android ARM64 | `pnpm run android:apk`                         | Android SDK/NDK, JDK, and signing configuration. See [Android packaging](docs/android-packaging.md) for signed Preview builds. |
+| Windows       | `pnpm run windows:build`                       | MSVC build tools and WebView2.                                                                                                 |
+| Linux         | `pnpm run linux:build`                         | GTK/WebKitGTK development dependencies.                                                                                        |
+| macOS         | `pnpm run macos:build`                         | macOS and Xcode command-line tools.                                                                                            |
+| iOS           | `pnpm run ios:init`, then `pnpm run ios:build` | macOS, Xcode, and device signing/provisioning.                                                                                 |
 
 ### Repository layout
 
@@ -263,21 +263,21 @@ ParsiWord uses React, Tiptap/ProseMirror, remark, Tailwind CSS, shadcn/ui, Tauri
 
 [**شروع در مرورگر**](https://soroushjm.github.io/ParsiWord/) · [**دانلود اندروید، ویندوز و افزونهٔ VS Code**](https://github.com/SoroushJM/ParsiWord/releases)
 
-| بخش | امکانات |
-| --- | --- |
-| **نوشتن و فایل‌ها** | باز کردن Markdown و متن ساده، یادداشت تازه، نام سند، بازگرداندن متن قبلی در همان جلسه، ذخیرهٔ خودکار محلی، شمارش واژه و نویسه و وضعیت ذخیره. |
-| **ویرایش دوطرفه** | ویرایش منبع و پیش‌نمایش یک سند مشترک، رنگ‌آمیزی Markdown، اسکرول هماهنگ، نمایش متن متناظر هنگام انتخاب، حفظ بخش‌های نامرتبط منبع در ویرایش‌های کوچک. |
-| **قالب‌بندی** | تیترهای ۱ تا ۶، پررنگ، مورب، خط‌خورده، فهرست شماره‌دار و بولت‌دار و تورفتگی، چک‌لیست Markdown، نقل‌قول، کد، پیوند، پاک‌کردن قالب‌بندی و Undo/Redo. |
-| **جدول** | درج و ویرایش جدول، افزودن و حذف ردیف و ستون و حذف کل جدول؛ عرض بر اساس محتوا، شکستن متن بلند، اسکرول داخلی جدول عریض و اسکرول مستقل فرمول خیلی بلند با ScrollArea. |
-| **زبان و ظاهر** | رابط فارسی و انگلیسی، جهت راست‌به‌چپ/چپ‌به‌راست/خودکار، تم روشن/تیره/سیستم، تقسیم پنل‌های دسکتاپ و تب‌ها و ابزار چسبان موبایل. |
-| **فونت** | وزیرمتن و فونت کد و ریاضی همراه، جست‌وجو در ۱٬۹۴۹ خانوادهٔ Google Fonts، فیلتر فارسی/عربی و فونت‌های ذخیره‌شده، دریافت، نگهداری و حذف فونت، اندازه‌های ۱۰ تا ۱۸ پوینت و جاسازی فونت در خروجی. |
-| **تصاویر** | تصویر محلی، اینترنتی و reference-style، انتخاب پوشهٔ پایه و مسیر زیرپوشه، ویرایش نشانه‌گذاری تصویر، حفظ نسبت ابعاد و جاسازی واقعی در Word/PDF. |
-| **کد** | رنگ‌آمیزی ۳۶ زبان در پیش‌نمایش و Word؛ متن کد در Word قابل‌ویرایش است. |
-| **ریاضی و نمودار** | فرمول LaTeX، ویرایش فرمول از پیش‌نمایش، نمودار Mermaid، شکل هندسی TikZ، نمودار PGFPlots و سند کامل فارسی با XeLaTeX/XePersian. |
-| **خروجی** | Word، PDF و Markdown، تنظیم مشترک نام و جهت و فونت و اندازه، کاغذ A4، فونت و تصویر جاسازی‌شده و تبدیل روی دستگاه. |
-| **راهنمای AI** | دکمهٔ کوچک فوتر، پرامپت فارسی یا انگلیسیِ قابلیت‌ها و قواعد نوشتن سند را کپی می‌کند تا به دستیار AI بدهی. |
-| **متن‌های نمونه** | آیکن کوچک کتابخانه در فوتر، و در VS Code در نوار وضعیت ادیتور؛ ۱۶ نمونهٔ آماده با انتظارِ نوشته‌شده در خود متن، جست‌وجو و ذخیره/حذف نمونهٔ شخصی روی دستگاه. انتخاب نمونه یک تغییر مستقل قابل Undo/Redo است. با `VITE_SAMPLE_LIBRARY=false` هنگام ساخت، کل ماژول و متن‌های آماده از خروجی حذف می‌شوند. |
-| **VS Code** | سه نمای ویرایش، تاریخچه و ذخیرهٔ بومی، میان‌برهای رایج، مقایسهٔ Git برای منبع و خروجی رندرشده با حالت کنارهم و یکپارچه، هایلایت تغییرات، اسکرول هماهنگ و دسترسی به مقایسه‌گر خود VS Code. |
+| بخش                 | امکانات                                                                                                                                                                                                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **نوشتن و فایل‌ها** | باز کردن Markdown و متن ساده، یادداشت تازه، نام سند، بازگرداندن متن قبلی در همان جلسه، ذخیرهٔ خودکار محلی، شمارش واژه و نویسه و وضعیت ذخیره.                                                                                                                                                        |
+| **ویرایش دوطرفه**   | ویرایش منبع و پیش‌نمایش یک سند مشترک، رنگ‌آمیزی Markdown، اسکرول هماهنگ، نمایش متن متناظر هنگام انتخاب، حفظ بخش‌های نامرتبط منبع در ویرایش‌های کوچک.                                                                                                                                               |
+| **قالب‌بندی**       | تیترهای ۱ تا ۶، پررنگ، مورب، خط‌خورده، فهرست شماره‌دار و بولت‌دار و تورفتگی، چک‌لیست Markdown، نقل‌قول، کد، پیوند، پاک‌کردن قالب‌بندی و Undo/Redo.                                                                                                                                                 |
+| **جدول**            | درج و ویرایش جدول، افزودن و حذف ردیف و ستون و حذف کل جدول؛ عرض بر اساس محتوا، شکستن متن بلند، اسکرول داخلی جدول عریض و اسکرول مستقل فرمول خیلی بلند با ScrollArea.                                                                                                                                 |
+| **زبان و ظاهر**     | رابط فارسی و انگلیسی، جهت راست‌به‌چپ/چپ‌به‌راست/خودکار، تم روشن/تیره/سیستم، تقسیم پنل‌های دسکتاپ و تب‌ها و ابزار چسبان موبایل.                                                                                                                                                                     |
+| **فونت**            | وزیرمتن و فونت کد و ریاضی همراه، جست‌وجو در ۱٬۹۴۹ خانوادهٔ Google Fonts، فیلتر فارسی/عربی و فونت‌های ذخیره‌شده، دریافت، نگهداری و حذف فونت، اندازه‌های ۱۰ تا ۱۸ پوینت و جاسازی فونت در خروجی.                                                                                                       |
+| **تصاویر**          | تصویر محلی، اینترنتی و reference-style، انتخاب پوشهٔ پایه و مسیر زیرپوشه، ویرایش نشانه‌گذاری تصویر، حفظ نسبت ابعاد و جاسازی واقعی در Word/PDF.                                                                                                                                                      |
+| **کد**              | رنگ‌آمیزی ۳۶ زبان در پیش‌نمایش و Word؛ متن کد در Word قابل‌ویرایش است.                                                                                                                                                                                                                             |
+| **ریاضی و نمودار**  | فرمول LaTeX، ویرایش فرمول از پیش‌نمایش، نمودار Mermaid، شکل هندسی TikZ، نمودار PGFPlots و سند کامل فارسی با XeLaTeX/XePersian.                                                                                                                                                                     |
+| **خروجی**           | Word، PDF و Markdown، تنظیم مشترک نام و جهت و فونت و اندازه، کاغذ A4، فونت و تصویر جاسازی‌شده و تبدیل روی دستگاه.                                                                                                                                                                                  |
+| **راهنمای AI**      | دکمهٔ کوچک فوتر، پرامپت فارسی یا انگلیسیِ قابلیت‌ها و قواعد نوشتن سند را کپی می‌کند تا به دستیار AI بدهی.                                                                                                                                                                                            |
+| **متن‌های نمونه**   | آیکن کوچک کتابخانه در فوتر، و در VS Code در نوار وضعیت ادیتور؛ ۱۶ نمونهٔ آماده با انتظارِ نوشته‌شده در خود متن، جست‌وجو و ذخیره/حذف نمونهٔ شخصی روی دستگاه. انتخاب نمونه یک تغییر مستقل قابل Undo/Redo است. با `VITE_SAMPLE_LIBRARY=false` هنگام ساخت، کل ماژول و متن‌های آماده از خروجی حذف می‌شوند. |
+| **VS Code**         | سه نمای ویرایش، تاریخچه و ذخیرهٔ بومی، میان‌برهای رایج، مقایسهٔ Git برای منبع و خروجی رندرشده با حالت کنارهم و یکپارچه، هایلایت تغییرات، اسکرول هماهنگ و دسترسی به مقایسه‌گر خود VS Code.                                                                                                            |
 
 برای طراحی سؤال، [نمونهٔ دایره و دو شعاع](examples/tikz-geometry.md) و [نمونهٔ آزمون فارسی](examples/xepersian-exam.md) را ببین. فرمول‌های معمولی در Word قابل‌ویرایش‌اند؛ نمودارها و تصاویر به‌صورت تصویر جاسازی می‌شوند. سند کامل XePersian در Word به تصویر صفحه تبدیل می‌شود و متن داخل آن تصویر قابل‌ویرایش نیست؛ در PDF، صفحات برداری اصلی حفظ می‌شوند.
 

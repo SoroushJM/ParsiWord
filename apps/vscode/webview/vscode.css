@@ -53,12 +53,27 @@ body.vscode-shell {
 
 /* Comparison controls extend the existing native shell at its established density. */
 .vscode-shell .app-shell[data-comparison] {
-  --diff-insert-background: var(--vscode-diffEditor-insertedLineBackground, #9ccc2c22);
-  --diff-delete-background: var(--vscode-diffEditor-removedLineBackground, #ff000022);
-  --diff-insert-word: var(--vscode-diffEditor-insertedTextBackground, #9ccc2c44);
+  --diff-insert-background: var(
+    --vscode-diffEditor-insertedLineBackground,
+    #9ccc2c22
+  );
+  --diff-delete-background: var(
+    --vscode-diffEditor-removedLineBackground,
+    #ff000022
+  );
+  --diff-insert-word: var(
+    --vscode-diffEditor-insertedTextBackground,
+    #9ccc2c44
+  );
   --diff-delete-word: var(--vscode-diffEditor-removedTextBackground, #ff000044);
-  --diff-insert-border: var(--vscode-gitDecoration-addedResourceForeground, #48985d);
-  --diff-delete-border: var(--vscode-gitDecoration-deletedResourceForeground, #d55a5a);
+  --diff-insert-border: var(
+    --vscode-gitDecoration-addedResourceForeground,
+    #48985d
+  );
+  --diff-delete-border: var(
+    --vscode-gitDecoration-deletedResourceForeground,
+    #d55a5a
+  );
 }
 .vscode-shell .diff-toolbar {
   gap: 0.25rem 0.5rem;
@@ -73,7 +88,9 @@ body.vscode-shell {
   gap: 0.375rem;
   font: inherit;
 }
-.vscode-shell .diff-count[data-diff] { color: var(--vscode-editor-foreground); }
+.vscode-shell .diff-count[data-diff] {
+  color: var(--vscode-editor-foreground);
+}
 
 .vscode-shell .app-shell[data-host="vscode"] {
   padding: 0;
@@ -241,7 +258,9 @@ body.vscode-shell {
 /* Classic horizontal scrollbars occupy height only in the overflowing pane.
    Reserve the same track in both comparison toolbars so their reading edges
    stay aligned when the divider makes one side narrower. */
-.vscode-shell .comparison-workspace[data-layout="side-by-side"] :is(.format-toolbar, .rich-format-toolbar) {
+.vscode-shell
+  .comparison-workspace[data-layout="side-by-side"]
+  :is(.format-toolbar, .rich-format-toolbar) {
   overflow-x: scroll;
 }
 .vscode-shell .editing-pane .markdown-editor {
@@ -515,19 +534,72 @@ body.vscode-high-contrast-light .document-panel {
 }
 
 /* Independent appearance keeps VS Code's layout while using ParsiWord colors. */
-body.vscode-shell[data-independent-theme] { background: var(--background); color: var(--foreground); }
-.vscode-shell[data-independent-theme] :is(.brand, .diff-count[data-diff]) { color: var(--foreground); }
-.vscode-shell[data-independent-theme] :is(.document-heading, .pane-heading) { background: var(--muted); }
-.vscode-shell[data-independent-theme] :is(.format-toolbar, .rich-toolbar-container, .editor-status) { background: var(--card); }
-.vscode-shell[data-independent-theme] .file-icon { color: var(--document-link); }
-.vscode-shell[data-independent-theme] [data-slot="input"] { color: var(--foreground); background: var(--card); border-color: var(--border); }
-.vscode-shell[data-independent-theme] [data-slot="button"][data-variant="outline"] { color: var(--foreground); background: var(--secondary); border-color: var(--border); }
-.vscode-shell[data-independent-theme] [data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"]):hover { background: var(--accent); }
-.vscode-shell[data-independent-theme] [data-slot="button"][data-variant="default"]:hover { background: var(--primary); }
-.vscode-shell[data-independent-theme] [data-slot="toggle"][data-state="on"] { background: var(--accent); outline-color: var(--ring); }
-.vscode-shell[data-independent-theme] :is(button, a, input, textarea, .markdown-source-editor, .preview-panel):focus-visible { outline-color: var(--ring); }
-.vscode-shell .theme-panel .theme-color-inputs [data-slot="input"] { min-height: 2.75rem; }
-.vscode-shell .theme-panel .theme-presets .theme-preset { height: auto; min-height: 4.5rem; }
-.vscode-shell .theme-panel [data-slot="toggle-group-item"] { min-height: 2rem; }
+body.vscode-shell[data-independent-theme] {
+  background: var(--background);
+  color: var(--foreground);
+}
+.vscode-shell[data-independent-theme] :is(.brand, .diff-count[data-diff]) {
+  color: var(--foreground);
+}
+.vscode-shell[data-independent-theme] :is(.document-heading, .pane-heading) {
+  background: var(--muted);
+}
+.vscode-shell[data-independent-theme]
+  :is(.format-toolbar, .rich-toolbar-container, .editor-status) {
+  background: var(--card);
+}
+.vscode-shell[data-independent-theme] .file-icon {
+  color: var(--document-link);
+}
+.vscode-shell[data-independent-theme] [data-slot="input"] {
+  color: var(--foreground);
+  background: var(--card);
+  border-color: var(--border);
+}
+.vscode-shell[data-independent-theme]
+  [data-slot="button"][data-variant="outline"] {
+  color: var(--foreground);
+  background: var(--secondary);
+  border-color: var(--border);
+}
+.vscode-shell[data-independent-theme]
+  [data-slot="button"]:is(
+    [data-variant="outline"],
+    [data-variant="ghost"]
+  ):hover {
+  background: var(--accent);
+}
+.vscode-shell[data-independent-theme]
+  [data-slot="button"][data-variant="default"]:hover {
+  background: var(--primary);
+}
+.vscode-shell[data-independent-theme] [data-slot="toggle"][data-state="on"] {
+  background: var(--accent);
+  outline-color: var(--ring);
+}
+.vscode-shell[data-independent-theme]
+  :is(
+    button,
+    a,
+    input,
+    textarea,
+    .markdown-source-editor,
+    .preview-panel
+  ):focus-visible {
+  outline-color: var(--ring);
+}
+.vscode-shell .theme-panel .theme-color-inputs [data-slot="input"] {
+  min-height: 2.75rem;
+}
+.vscode-shell .theme-panel .theme-presets .theme-preset {
+  height: auto;
+  min-height: 4.5rem;
+}
+.vscode-shell .theme-panel [data-slot="toggle-group-item"] {
+  min-height: 2rem;
+}
 
-.vscode-shell .theme-panel[data-slot="dialog-content"] { padding: 0; gap: 0; }
+.vscode-shell .theme-panel[data-slot="dialog-content"] {
+  padding: 0;
+  gap: 0;
+}

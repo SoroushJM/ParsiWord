@@ -22,17 +22,17 @@ To review with the built-in editor, choose **VS Code Diff** / **مقایسه د�
 
 Common keyboard shortcuts work inside ParsiWord's source and rendered editors (default Windows/Linux bindings):
 
-| Shortcut | Action |
-| --- | --- |
-| Ctrl+A/C/X/V | Select all, copy, cut and paste using the native clipboard |
-| Ctrl+S; Ctrl+Z; Ctrl+Shift+Z or Ctrl+Y | Save, Undo and Redo through the shared VS Code document |
-| Ctrl+F | Find literal text in the active source or rendered view; highlight matches and optionally match case |
-| F3 / Shift+F3; Enter / Shift+Enter in Find | Next / previous match |
-| Ctrl+H | Replace one match or all matches in one document history step |
-| Ctrl+G | Go to a Markdown line, optionally `line:column`; source uses the exact position, rendered view reveals the mapped source block |
-| Ctrl+Home/End; Shift with navigation keys | Native caret movement and text selection |
-| Ctrl+P; Ctrl+Shift+P; Ctrl+Tab / Ctrl+Shift+Tab | VS Code Quick Open, Command Palette and editor tab switching |
-| Escape in Find/Replace | Close the search bar and return focus to the selected document match |
+| Shortcut                                        | Action                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Ctrl+A/C/X/V                                    | Select all, copy, cut and paste using the native clipboard                                                                     |
+| Ctrl+S; Ctrl+Z; Ctrl+Shift+Z or Ctrl+Y          | Save, Undo and Redo through the shared VS Code document                                                                        |
+| Ctrl+F                                          | Find literal text in the active source or rendered view; highlight matches and optionally match case                           |
+| F3 / Shift+F3; Enter / Shift+Enter in Find      | Next / previous match                                                                                                          |
+| Ctrl+H                                          | Replace one match or all matches in one document history step                                                                  |
+| Ctrl+G                                          | Go to a Markdown line, optionally `line:column`; source uses the exact position, rendered view reveals the mapped source block |
+| Ctrl+Home/End; Shift with navigation keys       | Native caret movement and text selection                                                                                       |
+| Ctrl+P; Ctrl+Shift+P; Ctrl+Tab / Ctrl+Shift+Tab | VS Code Quick Open, Command Palette and editor tab switching                                                                   |
+| Escape in Find/Replace                          | Close the search bar and return focus to the selected document match                                                           |
 
 Find, Replace and Go to Line are ParsiWord commands whose keybindings can be customized in VS Code. Search and navigation also work on read-only Git revisions; replacement and document edits are disabled there. Undo in an ordinary form field belongs to that field. Multi-cursor editing and selecting multiple occurrences are outside this release's scope. [Validation and scope](../../docs/validation/parsiword-git-comparison.md).
 

@@ -1,1 +1,6 @@
-export { createWord, exportWord, exportPreparedWord, safeFilename } from '../converter';
+export {
+  createWord,
+  exportWord,
+  exportPreparedWord,
+  safeFilename,
+} from "../converter";

@@ -9,5 +9,7 @@ export const documentLayout = {
 } as const;
 
 export const twipsToPoints = (value: number) => value / 20;
-export const documentFontSize = (value: number) => Math.min(24, Math.max(9, value));
-export const documentHeadingSize = (base: number, level: number) => Math.max(documentFontSize(base), 22 - (level - 1) * 2);
+export const documentFontSize = (value: number) =>
+  Math.min(24, Math.max(9, value));
+export const documentHeadingSize = (base: number, level: number) =>
+  Math.max(documentFontSize(base), 22 - (level - 1) * 2);

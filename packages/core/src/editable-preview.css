@@ -50,7 +50,10 @@
 .rich-document td > p {
   margin: 0;
   inline-size: max-content;
-  max-inline-size: min(24rem, calc(var(--preview-inline-size, 25.5rem) - 1.5rem));
+  max-inline-size: min(
+    24rem,
+    calc(var(--preview-inline-size, 25.5rem) - 1.5rem)
+  );
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -58,7 +61,10 @@
   max-inline-size: calc(var(--preview-inline-size, 25.5rem) - 1.5rem);
 }
 .rich-document :is(th, td) .rich-markdown-image {
-  max-inline-size: min(20rem, calc(var(--preview-inline-size, 21.5rem) - 1.5rem));
+  max-inline-size: min(
+    20rem,
+    calc(var(--preview-inline-size, 21.5rem) - 1.5rem)
+  );
 }
 .rich-document :is(th, td) .rich-markdown-image img {
   max-inline-size: 100%;

@@ -62,17 +62,17 @@ tests total; see `artifacts/starter-pdf-fonts-before.log` and
 `artifacts/starter-pdf-fonts-final.log`. The final production sample PDF was
 regenerated and both pages visually inspected after the fix.
 
-| Check | Result | Evidence in the working tree |
-| --- | --- | --- |
-| Unit suite | 1,216 tests, 39 files passed | `artifacts/tikz-unit-final.log` |
-| TypeScript and production build | Passed | `artifacts/tikz-build-final.log` |
-| Architecture boundary check | Passed | `pnpm run check:architecture` |
-| Complete Chrome UI suite, after the resource relay fix | 72 passed, including all 7 real TikZ cases | `artifacts/tikz-browser-final.log` |
-| Production assets under a Pages subfolder | Persian and English routes passed with remote requests blocked; 11 local assets and 17 SVG paths per drawing, no horizontal overflow | `artifacts/tikz-production.json` |
-| Actual VS Code 1.143.1 webview | Real TeX/WASM rendering, native document Undo/Redo, Word and PDF exports passed | `artifacts/tikz-vscode-bridge.log`, `artifacts/vscode-test/results.json` |
-| Complete focused Git comparison suite after lifecycle fix | All 31 checks passed in actual VS Code, including source/rendered, both layouts, Undo/Redo, synchronized scrolling, reload and images | `artifacts/tikz-diff-lifecycle-final.log` |
-| VSIX build and installation | 0.1.5 installed with the VS Code CLI; all 655 packaged files match (ignoring VS Code's added package metadata); all 400 runtime manifest hashes match | `artifacts/tikz-install-verification.json` |
-| Visual inspection | Actual VS Code screenshot, mobile browser screenshot, extracted Word drawing and rendered PDF inspected | `artifacts/vscode-test/tikz-preview.png`, `artifacts/tikz-mobile-shape-final.png`, `artifacts/tikz-review/` |
+| Check                                                     | Result                                                                                                                                                | Evidence in the working tree                                                                                |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Unit suite                                                | 1,216 tests, 39 files passed                                                                                                                          | `artifacts/tikz-unit-final.log`                                                                             |
+| TypeScript and production build                           | Passed                                                                                                                                                | `artifacts/tikz-build-final.log`                                                                            |
+| Architecture boundary check                               | Passed                                                                                                                                                | `pnpm run check:architecture`                                                                               |
+| Complete Chrome UI suite, after the resource relay fix    | 72 passed, including all 7 real TikZ cases                                                                                                            | `artifacts/tikz-browser-final.log`                                                                          |
+| Production assets under a Pages subfolder                 | Persian and English routes passed with remote requests blocked; 11 local assets and 17 SVG paths per drawing, no horizontal overflow                  | `artifacts/tikz-production.json`                                                                            |
+| Actual VS Code 1.143.1 webview                            | Real TeX/WASM rendering, native document Undo/Redo, Word and PDF exports passed                                                                       | `artifacts/tikz-vscode-bridge.log`, `artifacts/vscode-test/results.json`                                    |
+| Complete focused Git comparison suite after lifecycle fix | All 31 checks passed in actual VS Code, including source/rendered, both layouts, Undo/Redo, synchronized scrolling, reload and images                 | `artifacts/tikz-diff-lifecycle-final.log`                                                                   |
+| VSIX build and installation                               | 0.1.5 installed with the VS Code CLI; all 655 packaged files match (ignoring VS Code's added package metadata); all 400 runtime manifest hashes match | `artifacts/tikz-install-verification.json`                                                                  |
+| Visual inspection                                         | Actual VS Code screenshot, mobile browser screenshot, extracted Word drawing and rendered PDF inspected                                               | `artifacts/vscode-test/tikz-preview.png`, `artifacts/tikz-mobile-shape-final.png`, `artifacts/tikz-review/` |
 
 The Chrome cases compile actual circle/radii/chord geometry, an angle with
 mathematical labels, TikZ libraries and PGFPlots. They check insertion without
