@@ -1,18 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Editor } from '@tiptap/react';
 import { ArrowDown, ArrowUp, CaseSensitive, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Toggle } from '@/components/ui/toggle';
-import { findRich, findText, linePosition, searchPattern, sourceRanges, type SearchMatch } from './editor-search';
+import { findRich, findText, linePosition, searchPattern, sourceRanges } from './editor-search';
 import type { EditorAction } from './host';
 import { useLocale } from './locale';
 import './editor-search.css';
 
 export type SearchRequest = { action: EditorAction; sequence: number; rich: boolean };
-export function EditorSearch({ request, markdown, source, rich, readOnly, onChange, onClose, instanceId }: {
-  instanceId?: string; request: SearchRequest; markdown: string; source: RefObject<HTMLTextAreaElement | null>; rich: Editor | null;
+export function EditorSearch({ request, markdown, sourceMarkdown, source, rich, readOnly, onChange, onClose, instanceId }: {
+  instanceId?: string; request: SearchRequest; markdown: string; sourceMarkdown: string; source: RefObject<HTMLTextAreaElement | null>; rich: Editor | null;
   readOnly: boolean; onChange: (text: string) => boolean; onClose: () => void;
 }) {
   const { locale, number } = useLocale();
@@ -21,6 +21,7 @@ export function EditorSearch({ request, markdown, source, rich, readOnly, onChan
   const sourceRoot = () => source.current?.closest('.app-shell') ?? document;
   const fa = locale === 'fa', isRich = request.rich && !!rich;
   const input = useRef<HTMLInputElement>(null);
+  const resumedEditor = useRef<HTMLElement | null>(null);
   const anchor = useRef(isRich ? rich!.state.selection.from : source.current?.selectionStart ?? 0);
   const [query, setQuery] = useState(() => isRich ? rich!.state.doc.textBetween(rich!.state.selection.from, rich!.state.selection.to, ' ') : source.current?.value.slice(source.current.selectionStart, source.current.selectionEnd) ?? '');
   const [replacement, setReplacement] = useState('');
@@ -33,24 +34,33 @@ export function EditorSearch({ request, markdown, source, rich, readOnly, onChan
   const activeIndex = Math.min(index, Math.max(0, matches.length - 1));
   const current = matches[activeIndex];
   useEffect(() => {
-    if (!rich) return;
+    if (!isRich || !rich) return;
     const update = ({ transaction }: { transaction: { docChanged: boolean } }) => { if (transaction.docChanged) setRevision(value => value + 1); };
     rich.on('transaction', update);
     return () => { rich.off('transaction', update); };
-  }, [rich]);
-  const select = (match: SearchMatch | undefined, focus = false) => {
-    if (!match) return;
+  }, [isRich, rich]);
+  useEffect(() => {
+    const rememberEditor = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target === source.current || target === rich?.view.dom)) resumedEditor.current = target;
+    };
+    document.addEventListener('focusin', rememberEditor);
+    return () => document.removeEventListener('focusin', rememberEditor);
+  }, [source, rich]);
+
+  // Reveal explicit navigation without moving the caret. Document updates
+  // only repaint matches, including while the user is typing in either pane.
+  const revealMatch = useEffectEvent(() => {
+    if (!current) return;
     if (isRich) {
-      rich!.commands.setTextSelection({ from: match.from, to: match.to });
-      rich!.commands.scrollIntoView();
-      if (focus) rich!.commands.focus();
-    } else if (source.current) {
-      source.current.setSelectionRange(match.from, match.to);
-      const line = source.current.value.slice(0, match.from).split('\n').length - 1;
+      const { node, offset } = rich!.view.domAtPos(current.from, 1);
+      const element = node.childNodes[offset] ?? node;
+      (element instanceof Element ? element : element.parentElement)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    } else {
+      const line = markdown.slice(0, current.from).split('\n').length - 1;
       sourceRoot().querySelector(`[data-source-line="${line}"]`)?.scrollIntoView({ block: 'center' });
-      if (focus) source.current.focus();
     }
-  };
+  });
   const navigate = (step: number) => { if (matches.length) setIndex(value => (Math.min(value, matches.length - 1) + step + matches.length) % matches.length); };
   useEffect(() => { const first = matches.findIndex(match => match.from >= anchor.current); setIndex(first < 0 ? 0 : first); }, [query, matchCase, isRich]);
   useEffect(() => {
@@ -58,9 +68,9 @@ export function EditorSearch({ request, markdown, source, rich, readOnly, onChan
     else if (request.action === 'findPrevious') navigate(-1);
     else { setMode(request.action); input.current?.focus(); input.current?.select(); }
   }, [request.sequence]);
+  useEffect(() => { revealMatch(); }, [query, matchCase, index, request.sequence, isRich]);
   useEffect(() => {
-    select(current);
-    if (!('Highlight' in window) || !CSS.highlights) return;
+    if ((!isRich && sourceMarkdown !== markdown) || !('Highlight' in window) || !CSS.highlights) return;
     const visibleMatches = matches.slice(0, 2000);
     if (current && activeIndex >= 2000) visibleMatches.push(current);
     const root = sourceRoot().querySelector('.markdown-source-highlight');
@@ -73,8 +83,19 @@ export function EditorSearch({ request, markdown, source, rich, readOnly, onChan
     const active = ranges[Math.min(activeIndex, 2000)];
     CSS.highlights.set(`${highlightName}-current`, new Highlight(...(active ? [active] : [])));
     return () => { CSS.highlights.delete(highlightName); CSS.highlights.delete(`${highlightName}-current`); };
-  }, [matches, index, isRich, rich]);
-  const close = () => { if (current) select(current, true); else if (isRich) rich!.commands.focus(); else source.current?.focus(); onClose(); };
+  }, [matches, activeIndex, isRich, rich, markdown, sourceMarkdown]);
+  const close = () => {
+    if (resumedEditor.current?.isConnected) {
+      resumedEditor.current.focus();
+    } else if (isRich) {
+      if (current) rich!.commands.setTextSelection({ from: current.from, to: current.to });
+      rich!.commands.focus();
+    } else if (source.current) {
+      source.current.focus();
+      if (current) source.current.setSelectionRange(current.from, current.to);
+    }
+    onClose();
+  };
   const replace = (all: boolean) => {
     if (readOnly || !current) return;
     if (isRich) {
@@ -103,7 +124,7 @@ export function EditorSearch({ request, markdown, source, rich, readOnly, onChan
     if (event.key === 'Enter') { event.preventDefault(); if (goTo) jump(); else navigate(event.shiftKey ? -1 : 1); }
   }}>
     <FieldGroup className="editor-search-fields">
-      <Field orientation="horizontal"><FieldLabel className="sr-only" htmlFor={elementId("editor-find-query")}>{goTo ? fa ? 'خط:ستون' : 'Line:column' : fa ? 'جست‌وجو' : 'Find'}</FieldLabel><Input ref={input} id={elementId("editor-find-query")} value={query} onChange={event => setQuery(event.target.value)} placeholder={goTo ? fa ? 'خط:ستون Markdown' : 'Markdown line:column' : fa ? 'جست‌وجو در سند' : 'Find in document'} /></Field>
+      <Field orientation="horizontal"><FieldLabel className="sr-only" htmlFor={elementId("editor-find-query")}>{goTo ? fa ? 'خط:ستون' : 'Line:column' : fa ? 'جست‌وجو' : 'Find'}</FieldLabel><Input ref={input} id={elementId("editor-find-query")} value={query} onFocus={() => { resumedEditor.current = null; }} onChange={event => setQuery(event.target.value)} placeholder={goTo ? fa ? 'خط:ستون Markdown' : 'Markdown line:column' : fa ? 'جست‌وجو در سند' : 'Find in document'} /></Field>
       {mode === 'replace' && <Field orientation="horizontal"><FieldLabel className="sr-only" htmlFor={elementId("editor-replace-text")}>{fa ? 'جایگزین' : 'Replace'}</FieldLabel><Input id={elementId("editor-replace-text")} value={replacement} onChange={event => setReplacement(event.target.value)} disabled={readOnly} placeholder={fa ? 'جایگزین با' : 'Replace with'} /></Field>}
     </FieldGroup>
     {goTo ? <Button variant="outline" onClick={jump}>{fa ? 'رفتن' : 'Go'}</Button> : <>

@@ -6,6 +6,7 @@ import { minimalChange, rebaseText, canApplyMarkdown, MAX_MARKDOWN_LENGTH, norma
 
 const viewType = 'parsiword.markdown';
 const comparisonViewType = `${viewType}.diff`;
+const markdownEditorPattern = '*.{md,markdown,mdown,mkd,mkdn,mdwn,markdn,mdtxt,mdtext}';
 type Session = { document: vscode.TextDocument; panel: vscode.WebviewPanel; ready: boolean; client: string; journal: PendingDocument; comparison?: DocumentComparison; original?: vscode.TextDocument; comparisonSide?: 'original' | 'modified' };
 type GitRepository = { rootUri: vscode.Uri; state: { indexChanges: { uri: vscode.Uri; originalUri?: vscode.Uri }[]; workingTreeChanges: { uri: vscode.Uri; originalUri?: vscode.Uri }[] } };
 type GitApi = { getRepository(uri: vscode.Uri): GitRepository | null; toGitUri(uri: vscode.Uri, ref: string): vscode.Uri };
@@ -184,6 +185,10 @@ export function activate(context: vscode.ExtensionContext) {
     }
   };
   let comparisonTimer: ReturnType<typeof setTimeout> | undefined;
+  const comparisonFor = (session: Session): DocumentComparison | undefined => session.original ? {
+    side: 'modified', other: snapshot(session.original).text, staged: readOnly(session.document), singleTab: true,
+    originalUri: session.original.uri.toString(), revisionLabels: revisionLabels(session.original.uri, session.document.uri),
+  } : undefined;
   const refreshComparisons = () => {
     const visible = [...sessions].filter(session => session.panel.visible);
     for (const group of vscode.window.tabGroups.all) {
@@ -196,9 +201,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
     }
     for (const session of sessions) {
-      const next = session.original ? { side: 'modified', other: snapshot(session.original).text,
-        staged: readOnly(session.document), singleTab: true, originalUri: session.original.uri.toString(),
-        revisionLabels: revisionLabels(session.original.uri, session.document.uri) } satisfies DocumentComparison : undefined;
+      const next = comparisonFor(session);
       if (JSON.stringify(next) !== JSON.stringify(session.comparison)) {
         session.comparison = next;
         if (session.ready) void session.panel.webview.postMessage({ type: 'comparison', comparison: next ?? null });
@@ -264,6 +267,18 @@ export function activate(context: vscode.ExtensionContext) {
       await vscode.commands.executeCommand('vscode.openWith', resource, viewType);
     }
   };
+  const chooseMarkdownEditor = async () => {
+    const fa = vscode.workspace.getConfiguration('parsiword').get<string>('language', 'fa') === 'fa';
+    const pick = await vscode.window.showQuickPick([
+      { label: 'ParsiWord Source + Result', editor: viewType },
+      { label: 'VS Code Text Editor', editor: 'default' },
+    ], { placeHolder: fa ? 'ویرایشگر پیش‌فرض Markdown برای Search و Explorer' : 'Default Markdown editor for Search and Explorer' });
+    if (!pick) return;
+    const workbench = vscode.workspace.getConfiguration('workbench');
+    const associations = workbench.inspect<Record<string, string>>('editorAssociations')?.globalValue ?? {};
+    if (associations[markdownEditorPattern] === pick.editor) return;
+    await workbench.update('editorAssociations', { ...associations, [markdownEditorPattern]: pick.editor }, vscode.ConfigurationTarget.Global);
+  };
   const source = async (uri?: vscode.Uri) => {
     const resource = current(uri);
     if (resource) await vscode.commands.executeCommand('vscode.openWith', resource, 'default', { viewColumn: vscode.ViewColumn.Beside });
@@ -326,14 +341,27 @@ export function activate(context: vscode.ExtensionContext) {
   };
 
   const provider = (viewMode: DocumentViewMode, isComparison = false): vscode.CustomTextEditorProvider => ({
-    async resolveCustomTextEditor(document, panel) {
+    async resolveCustomTextEditor(document, panel, token) {
+      const session: Session = { document, panel, ready: false, client: randomBytes(12).toString('hex'), journal: new PendingDocument() };
+      const disposables: vscode.Disposable[] = [];
+      let disposed = false;
+      // Search previews can be replaced while their assets are still loading.
+      panel.onDidDispose(() => {
+        disposed = true;
+        disposables.forEach(item => item.dispose());
+        if (!sessions.delete(session)) return;
+        if (active === session) active = undefined;
+        if (focused === session) focused = undefined;
+        void preserve(session, true);
+        scheduleComparisons();
+      });
       await preserveAll(document);
+      if (disposed || token.isCancellationRequested) return;
       if (document.getText().length > MAX_MARKDOWN_LENGTH) {
         void vscode.window.showInformationMessage('This document exceeds ParsiWord’s editing limit. Opening the native Markdown editor.');
         await vscode.commands.executeCommand('vscode.openWith', document.uri, 'default');
         return;
       }
-      const session: Session = { document, panel, ready: false, client: randomBytes(12).toString('hex'), journal: new PendingDocument() };
       const requestedComparison = isComparison ? comparisonRequests.get(document.uri.toString()) : undefined;
       if (isComparison) {
         // The editor picker can place this same provider inside VS Code's
@@ -344,22 +372,22 @@ export function activate(context: vscode.ExtensionContext) {
         if (source) {
           try {
             session.original = await vscode.workspace.openTextDocument(vscode.Uri.parse(source, true));
+            if (disposed || token.isCancellationRequested) return;
             panel.title = comparisonTitle(session.original.uri, document.uri);
           }
           catch { /* A restored panel can retry its retained revision on ready. */ }
         }
       }
-      sessions.add(session); active = session;
-      scheduleComparisons();
+      const manifest = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist/webview/.vite/manifest.json'))).toString());
+      if (disposed || token.isCancellationRequested) return;
       configureResources(session);
       const assetRoot = panel.webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'dist/webview')).toString();
-      const manifest = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(context.extensionUri, 'dist/webview/.vite/manifest.json'))).toString());
       const entry = manifest['index.html'];
       const nonce = randomBytes(24).toString('base64');
       const escape = (value: string) => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
       const csp = `default-src 'none'; img-src ${panel.webview.cspSource} https: data: blob:; font-src ${panel.webview.cspSource} blob:; style-src ${panel.webview.cspSource} 'unsafe-inline'; script-src ${panel.webview.cspSource} 'wasm-unsafe-eval' 'nonce-${nonce}'; connect-src ${panel.webview.cspSource}; worker-src ${panel.webview.cspSource} blob:;`;
       const html = `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="${escape(csp)}"><meta name="viewport" content="width=device-width, initial-scale=1.0">${(entry.css ?? []).map((file: string) => `<link rel="stylesheet" href="${escape(assetRoot + '/' + file)}">`).join('')}<title>ParsiWord</title></head><body><div id="root" role="status">Loading ParsiWord…</div><script nonce="${nonce}" type="module" src="${escape(assetRoot + '/' + entry.file)}"></script></body></html>`;
-      const disposables = [
+      disposables.push(
         panel.onDidChangeViewState(() => { if (panel.active) active = session; scheduleComparisons(); }),
         panel.webview.onDidReceiveMessage(async message => {
           if (!isClientMessage(message)) {
@@ -383,6 +411,7 @@ export function activate(context: vscode.ExtensionContext) {
             // before replacing its journal and acknowledgement identity.
             session.ready = false;
             await preserve(session);
+            if (disposed) return;
             session.journal = new PendingDocument();
             session.client = randomBytes(12).toString('hex');
             const standaloneComparison = isComparison && ownsComparisonTab(document, panel);
@@ -394,18 +423,18 @@ export function activate(context: vscode.ExtensionContext) {
                 const base = localUri(original), modified = localUri(document.uri);
                 if (['file', 'git', 'untitled'].includes(original.scheme) && base && modified && base.fsPath === modified.fsPath) {
                   session.original = await vscode.workspace.openTextDocument(original);
+                  if (disposed) return;
                   panel.title = comparisonTitle(original, document.uri);
                   configureResources(session);
                 }
               } catch { /* A missing revision is reported below without editing it. */ }
             }
+            if (disposed) return;
             if (standaloneComparison && !session.original) {
               void vscode.window.showWarningMessage('The comparison revision is unavailable. Reopen Git Diff to compare the current file.');
             }
-            // Always initialize the document. Wrapper children are promoted
-            // together once both panes are known; opening another editor from
-            // inside their ready handler leaves the wrapper on Loading forever.
-            refreshComparisons();
+            // Initialize this view before refreshing or promoting other tabs.
+            session.comparison = comparisonFor(session);
             session.ready = true;
             const config = vscode.workspace.getConfiguration('parsiword', document.uri);
             const defaults = {
@@ -441,7 +470,7 @@ export function activate(context: vscode.ExtensionContext) {
                 session.journal.applied(message.edit);
                 publish(document, { ack: id, client: session.client });
               } catch {
-                await panel.webview.postMessage({ type: 'document', snapshot: { ...snapshot(document), ack: id, client: session.client, rejected: true } });
+                if (!disposed) await panel.webview.postMessage({ type: 'document', snapshot: { ...snapshot(document), ack: id, client: session.client, rejected: true } });
               }
             });
             return;
@@ -512,13 +541,15 @@ export function activate(context: vscode.ExtensionContext) {
               session.journal.clear();
               await recover(args.text);
             } else throw new ParsiWordError('INVALID_HOST_REQUEST');
-            if (session.client === requestClient) await panel.webview.postMessage({ type: 'response', id: message.id, result });
+            if (!disposed && session.client === requestClient) await panel.webview.postMessage({ type: 'response', id: message.id, result });
           } catch (error) {
-            if (session.client === requestClient) await panel.webview.postMessage({ type: 'response', id: message.id, errorCode: getErrorCode(error) ?? (message.method === 'imageBytes' ? 'IMAGE_EXPORT_FAILED' : 'HOST_REQUEST_FAILED') });
+            if (!disposed && session.client === requestClient) await panel.webview.postMessage({ type: 'response', id: message.id, errorCode: getErrorCode(error) ?? (message.method === 'imageBytes' ? 'IMAGE_EXPORT_FAILED' : 'HOST_REQUEST_FAILED') });
           }
         }),
-      ];
-      panel.onDidDispose(() => { disposables.forEach(item => item.dispose()); void preserve(session, true); sessions.delete(session); if (active === session) active = undefined; scheduleComparisons(); });
+      );
+      sessions.add(session);
+      if (panel.active) active = session;
+      scheduleComparisons();
       // Subscribe before a cached module can send its initial ready message.
       panel.webview.html = html;
     },
@@ -533,6 +564,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.workspace.onDidChangeTextDocument(event => { if (!applying.has(event.document.uri.toString())) publish(event.document); }),
     vscode.workspace.onDidSaveTextDocument(document => publish(document)),
     vscode.commands.registerCommand('parsiword.open', open),
+    vscode.commands.registerCommand('parsiword.chooseMarkdownEditor', chooseMarkdownEditor),
     vscode.commands.registerCommand('parsiword.source', source),
     vscode.commands.registerCommand('parsiword.nativePreview', nativePreview),
     vscode.commands.registerCommand('parsiword.gitDiff', (uri?: vscode.Uri) => gitDiff(false, uri)),

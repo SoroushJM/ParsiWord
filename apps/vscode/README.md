@@ -10,6 +10,8 @@ Use **Reopen Editor With…** to choose one of three views of the same Markdown 
 
 The combined view is the default for Markdown files. **VS Code source** opens the same document in the native editor alongside it. Native Markdown completion, Outline, folding, snippets, link navigation/validation/rename, workspace search, drag/drop/paste and installed Markdown extensions remain available there. **VS Code preview** opens the native preview for its full HTML/plugin support.
 
+Run **ParsiWord: Choose Default Markdown Editor** from the Command Palette or the Markdown editor's **…** menu. Choose **ParsiWord Source + Result** or **VS Code Text Editor** for Markdown files opened from Search results, Explorer, and Quick Open. This saves the Markdown association in your VS Code user settings. For an exact jump to the matched text from the Search sidebar, choose **VS Code Text Editor**.
+
 Selecting text in ParsiWord's source or preview also highlights its corresponding text in the other pane. This uses the original Markdown positions, including repeated phrases, formatting, links, lists and code. The blue peer highlight leaves keyboard focus, copying and the active selection in the pane you are using; mobile pane switches retain the correspondence.
 
 Hold **Ctrl** (or **Command** on macOS) and click a preview link to follow it. Web links open in your default browser; relative Markdown links open in a separate VS Code tab. This also works in rendered Git comparisons, including the read-only original and unified view. Ordinary clicks in the editable preview keep the caret available for editing.

@@ -6,7 +6,7 @@ import { chromium, expect, type Browser, type Frame } from '@playwright/test';
 import JSZip from 'jszip';
 import { testGitDiff } from './git-diff';
 import { testHistoryDiff } from './history-diff';
-import { testShortcuts } from './shortcuts';
+import { testSearchResultEditor, testShortcuts } from './shortcuts';
 import { testImageExports } from './image-export';
 import { testTikz } from './tikz';
 import { testXeTex } from './xetex';
@@ -130,6 +130,11 @@ export async function run() {
     }
     if (process.env.PARSIWORD_TEST_FOCUS === 'shortcuts') {
       await testShortcuts(browser, artifact, record);
+      await writeFile(join(artifact, 'results.json'), JSON.stringify({ version: vscode.version, results }, null, 2));
+      return;
+    }
+    if (process.env.PARSIWORD_TEST_FOCUS === 'search-results') {
+      await testSearchResultEditor(browser, record);
       await writeFile(join(artifact, 'results.json'), JSON.stringify({ version: vscode.version, results }, null, 2));
       return;
     }
@@ -359,6 +364,7 @@ export async function run() {
     record('The built-in Markdown preview command remains usable');
     await testShortcuts(browser, artifact, record);
     await testLinkedSelection(browser, artifact, record);
+    await testSearchResultEditor(browser, record);
     await testPreviewLinks(browser, record);
     await testGitDiff(browser, api, artifact, record);
     await testHistoryDiff(browser, api, artifact, record);

@@ -10,6 +10,68 @@ async function until<T>(read: () => T | PromiseLike<T>, predicate: (value: T) =>
   throw Error(`Timed out: ${label}`);
 }
 
+export async function testSearchResultEditor(browser: Browser, record: (text: string) => void) {
+  const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0].uri, 'search-result.md');
+  const match = 'عبارت ویژهٔ جست‌وجو';
+  const markdown = `# جست‌وجو\n\nاین ${match} در فایل است.\n`;
+  await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(markdown));
+  const page = browser.contexts().flatMap(context => context.pages())[0];
+  const picker = page.locator('.quick-input-widget');
+  const workbench = vscode.workspace.getConfiguration('workbench');
+  const old = workbench.inspect<Record<string, string>>('editorAssociations')?.globalValue;
+  const pattern = '*.{md,markdown,mdown,mkd,mkdn,mdwn,markdn,mdtxt,mdtext}';
+  const target = vscode.ConfigurationTarget.Global;
+  try {
+    await page.bringToFront();
+    await workbench.update('editorAssociations', { ...old, '*.txt': 'default', [pattern]: 'default' }, target);
+    for (const [label, viewType] of [['ParsiWord Source + Result', 'parsiword.markdown'], ['VS Code Text Editor', 'default']] as const) {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      const choosing = vscode.commands.executeCommand('parsiword.chooseMarkdownEditor');
+      try {
+        await picker.getByText(label, { exact: true }).click();
+      } finally {
+        if (await picker.isVisible()) await page.keyboard.press('Escape');
+        await choosing;
+      }
+      const associations = vscode.workspace.getConfiguration('workbench').inspect<Record<string, string>>('editorAssociations')?.globalValue;
+      assert.equal(associations?.[pattern], viewType);
+      assert.equal(associations?.['*.txt'], 'default');
+
+      await vscode.commands.executeCommand('workbench.action.findInFiles', { query: match, filesToInclude: 'search-result.md', triggerSearch: true });
+      const result = page.locator('.search-view .monaco-list-row').filter({ hasText: match });
+      const openedEditor = () => {
+        const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+        if (input instanceof vscode.TabInputCustom && input.uri.toString() === uri.toString()) return input.viewType;
+        if (input instanceof vscode.TabInputText && input.uri.toString() === uri.toString()) return 'default';
+      };
+      if (viewType === 'parsiword.markdown') {
+        // Close the preview as soon as the tab exists, then reopen the result.
+        await result.click();
+        await expect.poll(openedEditor).toBe(viewType);
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      }
+      await result.dblclick();
+      await expect.poll(openedEditor).toBe(viewType);
+      if (viewType === 'default') await expect.poll(() => {
+        const editor = vscode.window.activeTextEditor;
+        return editor?.document.getText(editor.selection);
+      }).toBe(match);
+      else await expect.poll(async () => {
+        for (const frame of page.frames()) {
+          const source = frame.locator('#markdown-source');
+          if (await source.isVisible()) return source.inputValue();
+        }
+        return '';
+      }, { timeout: 15_000 }).toBe(markdown);
+    }
+    record('Real Search results open in the chosen editor and ParsiWord loads after immediately closing and reopening a preview');
+  } finally {
+    await workbench.update('editorAssociations', old, target);
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand('workbench.action.closeSidebar');
+  }
+}
+
 export async function testShortcuts(browser: Browser, artifact: string, record: (text: string) => void) {
   const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0].uri, 'shortcuts.md');
   const base = '# عنوان شورت‌کات\n\nEnglish **متن فارسی** English.\n\nپایان English.\n';

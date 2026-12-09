@@ -36,11 +36,7 @@
     "@tailwindcss/vite": "^4.3.3"
   },
   "activationEvents": [
-    "onCustomEditor:parsiword.markdown",
-    "onCustomEditor:parsiword.markdown.source",
-    "onCustomEditor:parsiword.markdown.rendered",
-    "onLanguage:markdown",
-    "onCustomEditor:parsiword.markdown.diff"
+    "onLanguage:markdown"
   ],
   "extensionDependencies": [
     "vscode.markdown-language-features"
@@ -108,6 +104,10 @@
         "command": "parsiword.open",
         "title": "ParsiWord: Open in ParsiWord",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "parsiword.chooseMarkdownEditor",
+        "title": "ParsiWord: Choose Default Markdown Editor"
       },
       {
         "command": "parsiword.source",
@@ -189,6 +189,10 @@
         },
         {
           "command": "parsiword.open",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "parsiword.chooseMarkdownEditor",
           "when": "resourceLangId == markdown"
         },
         {

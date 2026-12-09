@@ -391,7 +391,7 @@ function App({ host, mode, embedded = false, instanceId, controlsTarget, display
           <Button variant="ghost" disabled={readOnly} onClick={() => platform.command?.('redo')}>Redo</Button>
         </nav>}
         {!embedded && comparison && diff && <DiffToolbar comparison={comparison} diff={diff} index={changeIndex} onNavigate={index => platform.navigateComparison?.(index)} />}
-        {search && <EditorSearch request={search} markdown={markdown} source={editor} rich={richEditor} readOnly={readOnly} instanceId={instanceId} onChange={setMarkdown} onClose={() => setSearch(null)} />}
+        {search && <EditorSearch request={search} markdown={markdown} sourceMarkdown={sourceMarkdown} source={editor} rich={richEditor} readOnly={readOnly} instanceId={instanceId} onChange={setMarkdown} onClose={() => setSearch(null)} />}
         <IntroControls direction={settings.direction} onDirectionChange={onDirectionChange} />
 
         <div className="workspace">
