@@ -13,8 +13,17 @@ import App from "./App";
 import { EditablePreview } from "./EditablePreview";
 import { MarkdownSourceHighlighter } from "./markdown-source-highlight";
 import { parseRichMarkdown } from "./rich-editor-markdown";
-import { compareMarkdown, type DocumentComparison } from "./markdown-diff";
-import { inlineParts, sourceUnits } from "./comparison-inline";
+import {
+  changeIndexAt,
+  compareMarkdown,
+  type ChangePosition,
+  type DocumentComparison,
+} from "./markdown-diff";
+import {
+  inlineChangeSpans,
+  inlineParts,
+  sourceUnits,
+} from "./comparison-inline";
 import { useComparisonScroll } from "./use-comparison-scroll";
 import type { DocumentSnapshot, EditorHost, EditorAction } from "./host";
 import type { ExportSettings } from "./document-model";
@@ -95,8 +104,15 @@ function reviewModel(before: string, after: string, view: View) {
         )
       : inlineParts(sourceUnits(before), sourceUnits(after));
   })();
-  return { documents, parts };
+  return { documents, parts, groups: inlineChangeSpans(parts) };
 }
+
+function revealInline(container: HTMLElement | null, index: number) {
+  container
+    ?.querySelector(`.comparison-inline [data-inline-change="${index}"]`)
+    ?.scrollIntoView({ block: "center" });
+}
+
 function InlineReview({
   model: { documents, parts },
   view,
@@ -209,7 +225,9 @@ export function ComparisonWorkspace({
   const [view, setView] = useState<View>("source");
   const [layout, setLayout] = useState<Layout>("side-by-side");
   const [editing, setEditing] = useState(false);
-  const [changeIndex, setChangeIndex] = useState(0);
+  const [selectedChange, setSelectedChange] = useState<ChangePosition | null>(
+    null,
+  );
   const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(
     null,
   );
@@ -347,15 +365,6 @@ export function ComparisonWorkspace({
     () => compareMarkdown(comparison.other, markdown),
     [comparison.other, markdown],
   );
-  useComparisonScroll({
-    containerRef: container,
-    enabled: layout === "side-by-side",
-    original: comparison.other,
-    modified: markdown,
-    view,
-    revision: JSON.stringify(displaySettings),
-    diff,
-  });
   const model = useMemo(
     () =>
       layout === "inline" && !editing
@@ -363,30 +372,36 @@ export function ComparisonWorkspace({
         : null,
     [comparison.other, markdown, view, layout, editing],
   );
-  const count = model
-    ? new Set(
-        model.parts
-          .filter((part) => part.change >= 0)
-          .map((part) => part.change),
-      ).size
-    : diff.original.anchors.length;
-  const index = Math.min(changeIndex, Math.max(0, count - 1));
+  // Retain the exact line position while a broader inline group is shown.
+  // Only explicit navigation replaces it with a new selection.
+  const changes = model?.groups ?? diff.hunks;
+  const count = changes.length;
+  const index = changeIndexAt(changes, selectedChange);
+  useEffect(() => {
+    if (!model || !count) return;
+    const frame = requestAnimationFrame(() =>
+      revealInline(container.current, index),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [model, count, index]);
+  const revealChange = useComparisonScroll({
+    containerRef: container,
+    enabled: layout === "side-by-side",
+    original: comparison.other,
+    modified: markdown,
+    changeIndex: view === "rendered" || selectedChange ? index : null,
+    view,
+    revision: JSON.stringify(displaySettings),
+    diff,
+  });
   const navigate = (step: number) => {
     if (!count) return;
     const next = (index + step + count) % count;
-    setChangeIndex(next);
-    if (layout === "inline" && !editing) {
-      const nodes = container.current?.querySelectorAll<HTMLElement>(
-        ".comparison-inline [data-inline-change]",
-      );
-      const groups = [...(nodes ?? [])].filter(
-        (node, i, all) =>
-          i === 0 ||
-          node.dataset.inlineChange !== all[i - 1].dataset.inlineChange,
-      );
-      groups[Math.min(next, groups.length - 1)]?.scrollIntoView({
-        block: "center",
-      });
+    setSelectedChange(changes[next].start);
+    if (model) {
+      if (next === index) revealInline(container.current, next);
+    } else if (layout === "side-by-side" && view === "rendered") {
+      revealChange(next);
     } else host.navigateComparison?.(next);
   };
   const switchView = (next: string) => {

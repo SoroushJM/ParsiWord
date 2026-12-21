@@ -92,6 +92,25 @@ await writeFile(
     diagram +
     scrollContent,
 );
+const permissions = resolve(fixture, "nested folder/permissions.md");
+const grouped = resolve(fixture, "grouped.md");
+const groupedText = (version) =>
+  `بخش اول ${version}\n\nبخش دوم ${version}\n\n` +
+  scrollContent +
+  `\nتغییر آخر ${version}\n`;
+await writeFile(grouped, groupedText("قدیمی"));
+const manual = (access) =>
+  scrollContent +
+  diagram +
+  "\n| اقدام | کاربرد |\n| --- | --- |\n| مدیریت HHU | دسترسی کاربران |\n\n" +
+  "مجوزهای وب حساب خودتان قابل ویرایش نیستند.\n\n" +
+  `در **«مدیریت HHU»**، ${access} سپس مجوزهای هر صفحه و فرمان را تنظیم کنید.\n\n` +
+  '<a id="equipment-permissions"></a>\n\n## اجازهٔ خواندن و نوشتن تجهیزات\n' +
+  scrollContent;
+await writeFile(
+  permissions,
+  manual("از بخش [دسترسی به کنتورها](#meters) شماره‌ها را مشخص کنید."),
+);
 const git = (args) => {
   const result = spawnSync("git", args, { cwd: fixture, encoding: "utf8" });
   if (result.status) throw Error(result.stderr);
@@ -104,6 +123,13 @@ git(["config", "user.email", "parsiword-test@example.invalid"]);
 git(["config", "commit.gpgsign", "false"]);
 git(["add", "."]);
 git(["commit", "--allow-empty", "-m", "Integration fixture"]);
+await writeFile(grouped, groupedText("جدید و طولانی‌تر"));
+await writeFile(
+  permissions,
+  manual(
+    "لایسنس جدید به همهٔ کنتورها دسترسی دارد. برای محدود کردن دسترسی، در بخش [دسترسی به کنتورها](#meters) کلید **«فقط کنتورهای این فهرست»** را روشن کنید.",
+  ),
+);
 await writeFile(
   resolve(fixture, "preview-links.md"),
   previewLinks.replace("example.test/original", "example.test/modified"),

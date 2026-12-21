@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { build } from "esbuild";
 import { createRequire } from "node:module";
 import { markdownContext } from "./markdown";
@@ -89,7 +89,14 @@ describe("shared positioned Markdown grammar", () => {
       "<strong>new</strong>",
     );
   });
-  it("retains escaped-literal and normal-autolink policy after production minification", async () => {
+});
+
+describe("production-minified Markdown grammar", () => {
+  let production: typeof markdownContext;
+
+  // Bundling starts an external esbuild process. Keep that setup outside
+  // the parser tests so their normal timeout still catches a stalled parse.
+  beforeAll(async () => {
     const result = await build({
       entryPoints: ["packages/core/src/markdown.ts"],
       bundle: true,
@@ -106,12 +113,14 @@ describe("shared positioned Markdown grammar", () => {
       module.exports,
       createRequire(import.meta.url),
     );
-    const production = module.exports;
-    expect(
-      links(production.markdownContext("https\\://example.com").root),
-    ).toHaveLength(0);
-    expect(
-      links(production.markdownContext("https://example.com").root),
-    ).toHaveLength(1);
+    production = module.exports.markdownContext;
+  }, 30_000);
+
+  it("keeps an escaped URL literal", () => {
+    expect(links(production("https\\://example.com").root)).toHaveLength(0);
+  });
+
+  it("recognizes a normal autolink", () => {
+    expect(links(production("https://example.com").root)).toHaveLength(1);
   });
 });

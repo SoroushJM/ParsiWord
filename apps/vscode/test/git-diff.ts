@@ -232,6 +232,134 @@ export async function testGitDiff(
       "fixture working-tree change discovered",
     );
     await vscode.commands.executeCommand("git.refresh");
+    await vscode.commands.executeCommand(
+      "parsiword.gitDiff",
+      vscode.Uri.joinPath(
+        vscode.workspace.workspaceFolders![0].uri,
+        "grouped.md",
+      ),
+    );
+    const grouped = await comparison();
+    await setEnglish(grouped);
+    const counter = grouped.locator("[data-comparison-position]");
+    const last = grouped
+      .locator(".comparison-inline [data-diff=insert]")
+      .filter({ hasText: "تغییر آخر" });
+    await setMode(grouped, "rendered", "inline");
+    await control(grouped, "Next change").click();
+    await expect(counter).toHaveText("2 / 2");
+    await expect(last).toBeInViewport();
+    await setMode(grouped, "rendered", "side-by-side");
+    await expect(counter).toHaveText("3 / 3");
+    for (const pane of Object.values(sides(grouped))) {
+      await expect(
+        pane.locator(".rich-document > p").filter({ hasText: "تغییر آخر" }),
+      ).toBeInViewport();
+    }
+    await setMode(grouped, "rendered", "inline");
+    await expect(counter).toHaveText("2 / 2");
+    await expect(last).toBeInViewport();
+    await setMode(grouped, "source", "inline");
+    await expect(counter).toHaveText("3 / 3");
+    await expect(last).toBeInViewport();
+    await setMode(grouped, "source", "side-by-side");
+    await expect(
+      sides(grouped)
+        .modified.locator("[data-source-line]")
+        .filter({ hasText: "تغییر آخر" }),
+    ).toBeInViewport();
+    await setMode(grouped, "rendered", "side-by-side");
+    await control(grouped, "Previous change").click();
+    await expect(counter).toHaveText("2 / 3");
+    await setMode(grouped, "rendered", "inline");
+    await expect(counter).toHaveText("1 / 2");
+    await setMode(grouped, "rendered", "side-by-side");
+    await expect(counter).toHaveText("2 / 3");
+    record(
+      "Grouped inline and line-based navigation preserve the selected Markdown change in both directions",
+    );
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    const manual = vscode.Uri.joinPath(
+      vscode.workspace.workspaceFolders![0].uri,
+      "nested folder/permissions.md",
+    );
+    await vscode.commands.executeCommand("parsiword.gitDiff", manual);
+    const manualFrame = await comparison();
+    await setEnglish(manualFrame);
+    const columns = sides(manualFrame);
+    const changes = [
+      columns.original
+        .locator(".rich-document > [data-diff=delete]")
+        .filter({ hasText: "شماره‌ها را مشخص کنید" }),
+      columns.modified
+        .locator(".rich-document > [data-diff=insert]")
+        .filter({ hasText: "فقط کنتورهای این فهرست" }),
+    ];
+    const checkChange = async () => {
+      for (const change of changes) {
+        await expect(change).toBeInViewport({ ratio: 0.99 });
+        await expect(change).not.toHaveCSS(
+          "background-color",
+          "rgba(0, 0, 0, 0)",
+        );
+      }
+      const tops = await Promise.all(
+        changes.map((change) =>
+          change.evaluate((node) => {
+            const top = node.getBoundingClientRect().top;
+            const toolbar = node
+              .closest(".comparison-side")!
+              .querySelector(".rich-toolbar-container")!;
+            return top - toolbar.getBoundingClientRect().bottom;
+          }),
+        ),
+      );
+      assert.ok(
+        Math.min(...tops) >= 0 && Math.abs(tops[0] - tops[1]) <= 2,
+        JSON.stringify(tops),
+      );
+    };
+    await setMode(manualFrame, "rendered", "side-by-side");
+    await checkChange();
+    await workbench.update(
+      "colorTheme",
+      "Default Dark Modern",
+      vscode.ConfigurationTarget.Workspace,
+    );
+    await expect(page.locator(".monaco-workbench")).toHaveClass(/vs-dark/);
+    const directions = manualFrame.locator(
+      ".comparison-document-controls .comparison-direction-controls",
+    );
+    await directions.getByText("RTL", { exact: true }).click();
+    await setMode(manualFrame, "rendered", "inline");
+    await expect(
+      manualFrame.locator(".comparison-part[data-diff=insert]"),
+    ).toContainText("فقط کنتورهای این فهرست");
+    await control(manualFrame, "Next change").click();
+    await expect(
+      manualFrame.locator(".comparison-part[data-diff=insert]"),
+    ).toBeInViewport();
+    await setMode(manualFrame, "rendered", "side-by-side");
+    await checkChange();
+    await columns.modified.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await expect(changes[1]).not.toBeInViewport();
+    await control(manualFrame, "Next change").click();
+    await checkChange();
+    await page.screenshot({
+      path: join(artifact, "git-diff-rendered-target.png"),
+    });
+    await directions.getByText("Auto", { exact: true }).click();
+    await workbench.update(
+      "colorTheme",
+      previousTheme,
+      vscode.ConfigurationTarget.Workspace,
+    );
+    record(
+      "Rendered comparison reveals both sides of a distant RTL replacement on entry, return from inline and single-change navigation",
+    );
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await vscode.commands.executeCommand("git.openChange", uri);
     let frame = await comparison();
     await assertSingleComparison();
@@ -1050,6 +1178,9 @@ export async function testGitDiff(
       (await page.evaluate(() => ({ width: innerWidth, height: innerHeight })));
     try {
       await page.setViewportSize({ width: 380, height: 900 });
+      // The nested webview receives the workbench resize asynchronously.
+      // Never use the previous frame width to calculate the next correction.
+      await frame.waitForFunction(() => innerWidth <= 380);
       for (let attempt = 0; attempt < 3; attempt++) {
         const width = await frame.evaluate(() => innerWidth);
         if (Math.abs(width - 320) <= 1) break;
@@ -1058,7 +1189,10 @@ export async function testGitDiff(
           width: Math.max(320, outer + 320 - width),
           height: 900,
         });
-        await wait(100);
+        await frame.waitForFunction(
+          (previous) => innerWidth !== previous,
+          width,
+        );
       }
       for (const locale of ["en", "fa"] as const) {
         if (locale === "fa")
@@ -1239,6 +1373,7 @@ export async function testGitDiff(
     // Exercise the actual Windows CI desktop geometry on larger local screens.
     // Its narrower paragraphs wrap differently from a maximized developer IDE.
     await page.setViewportSize({ width: 1024, height: 768 });
+    await frame.waitForFunction(() => innerWidth > 800 && innerWidth <= 1024);
     await setMode(frame, "source", "side-by-side");
     const scrollDivider = frame.getByRole("separator", {
       name: "Resize comparison panes",
@@ -1302,6 +1437,23 @@ export async function testGitDiff(
         ),
       );
       if (view === "rendered") {
+        await frame.waitForFunction(() => {
+          const images = document.querySelectorAll<HTMLImageElement>(
+            ".comparison-side .rich-markdown-image img",
+          );
+          return (
+            images.length === 2 &&
+            [...images].every(
+              (image) =>
+                image.complete &&
+                image.naturalWidth > 0 &&
+                image.getBoundingClientRect().height > 0,
+            )
+          );
+        });
+        await frame.evaluate(async () => {
+          await document.fonts.ready;
+        });
         const narrower = toolbarGeometry.reduce((a, b) =>
           a.paneWidth < b.paneWidth ? a : b,
         );
@@ -1332,38 +1484,33 @@ export async function testGitDiff(
           .first();
         await expect(anchor).toHaveCount(1);
         await expect(peerAnchor).toHaveCount(1);
-        const anchorBox = await anchor.boundingBox(),
-          sideBox = await driver.boundingBox();
-        assert.ok(anchorBox && sideBox);
-        const readingOffset = await driver.evaluate((element) => {
-          const top = element.getBoundingClientRect().top;
-          return Math.max(
-            0,
-            ...[
-              ...element.querySelectorAll(
-                ".comparison-revision, .format-toolbar, .rich-toolbar-container, .editor-search",
-              ),
-            ]
-              .map((toolbar) => toolbar.getBoundingClientRect())
-              .filter((rect) => rect.width > 0 && rect.height > 0)
-              .map((rect) => rect.bottom - top),
-          );
-        });
-        // Compare the content at the reading edge. Differently wrapped
-        // paragraphs farther below it legitimately occupy different heights.
-        const targetOffset = readingOffset + 2;
-        const destination = await driver.evaluate(
-          (element, distance) => {
-            element.scrollTop += distance;
-            return element.scrollTop;
+        // Take all measurements in the same frame as the scroll. A separate
+        // boundingBox call can be stale by the time the webview receives it.
+        const { destination, targetOffset } = await anchor.evaluate(
+          (heading) => {
+            const pane = heading.closest<HTMLElement>(".comparison-side")!;
+            const top = pane.getBoundingClientRect().top;
+            const readingEdge = Math.max(
+              top,
+              ...[
+                ...pane.querySelectorAll(
+                  ".comparison-revision, .format-toolbar, .rich-toolbar-container, .editor-search",
+                ),
+              ]
+                .map((toolbar) => toolbar.getBoundingClientRect())
+                .filter((rect) => rect.width && rect.height)
+                .map((rect) => rect.bottom),
+            );
+            const targetOffset = readingEdge - top + 2;
+            pane.scrollTop +=
+              heading.getBoundingClientRect().top - top - targetOffset;
+            return { destination: pane.scrollTop, targetOffset };
           },
-          anchorBox.y - sideBox.y - targetOffset,
         );
         assert.ok(
           destination > 100,
           `The ${view} fixture must actually scroll`,
         );
-        await wait(100);
         console.log(
           "Scroll synchronization geometry",
           JSON.stringify({
@@ -1422,6 +1569,35 @@ export async function testGitDiff(
             },
           )
           .toBeLessThanOrEqual(3);
+        if (view === "rendered") {
+          // Reproduce a late image gaining height above the reading edge.
+          // The two headings must stay put, even if only one image resizes.
+          const before = await anchor.evaluate(
+            (node) => node.getBoundingClientRect().top,
+          );
+          const priorScroll = await driver.evaluate((pane) => {
+            const image = pane.querySelector<HTMLElement>(
+              ".rich-markdown-image img",
+            )!;
+            const prior = pane.scrollTop;
+            image.style.blockSize = `${image.getBoundingClientRect().height + 150}px`;
+            return prior;
+          });
+          await expect
+            .poll(() => driver.evaluate((pane) => pane.scrollTop))
+            .toBeGreaterThan(priorScroll + 140);
+          for (const item of [anchor, peerAnchor]) {
+            await expect
+              .poll(async () =>
+                Math.abs(
+                  (await item.evaluate(
+                    (node) => node.getBoundingClientRect().top,
+                  )) - before,
+                ),
+              )
+              .toBeLessThanOrEqual(3);
+          }
+        }
         const settled = await Promise.all([
           driver.evaluate((element) => element.scrollTop),
           follower.evaluate((element) => element.scrollTop),

@@ -17,9 +17,30 @@ export type DiffSide = {
   anchors: number[];
   count: number;
 };
+export type ChangePosition = { original: number; modified: number };
+export type ChangeSpan = { start: ChangePosition; end: ChangePosition };
+
+/** A rendered group may cover several line changes, or start before
+ * the first changed line. Match the first span reaching the selection. */
+export function changeIndexAt(
+  changes: readonly ChangeSpan[],
+  position: ChangePosition | null,
+) {
+  if (!position || !changes.length) return 0;
+  const index = changes.findIndex(
+    ({ start, end }) =>
+      (start.original === position.original &&
+        start.modified === position.modified) ||
+      end.original > position.original ||
+      end.modified > position.modified,
+  );
+  return index < 0 ? changes.length - 1 : index;
+}
+
 export type MarkdownDiff = {
   original: DiffSide;
   modified: DiffSide;
+  hunks: ChangeSpan[];
   coarse: boolean;
 };
 const normalize = (text: string) => text.replace(/\r\n?/g, "\n");
@@ -45,6 +66,7 @@ export function compareMarkdown(
   });
   const original = side("delete"),
     modified = side("insert");
+  const hunks: ChangeSpan[] = [];
   const offsets = (lines: string[]) => {
     let offset = 0;
     return lines.map((line) => {
@@ -110,12 +132,12 @@ export function compareMarkdown(
       for (const line of item.value) target.push(line);
     }
     index--;
-    original.anchors.push(
-      Math.min(oldOffsets[oldAt] ?? oldText.length, oldText.length),
-    );
-    modified.anchors.push(
-      Math.min(newOffsets[newAt] ?? newText.length, newText.length),
-    );
+    const start = {
+      original: oldOffsets[oldAt] ?? oldText.length,
+      modified: newOffsets[newAt] ?? newText.length,
+    };
+    original.anchors.push(start.original);
+    modified.anchors.push(start.modified);
     const add = (
       target: DiffSide,
       lines: string[],
@@ -172,8 +194,15 @@ export function compareMarkdown(
     }
     oldAt += removed.length;
     newAt += inserted.length;
+    hunks.push({
+      start,
+      end: {
+        original: oldOffsets[oldAt] ?? oldText.length,
+        modified: newOffsets[newAt] ?? newText.length,
+      },
+    });
   }
-  return { original, modified, coarse };
+  return { original, modified, hunks, coarse };
 }
 
 export function changedBlock(

@@ -1,10 +1,34 @@
 import { diffArrays, type ArrayChange } from "diff";
+import type { ChangeSpan } from "./markdown-diff";
 
 export type ComparisonPart = {
   kind: "same" | "delete" | "insert";
   text: string;
   change: number;
 };
+
+/** Accumulate each revision independently. A replacement has two review
+ * fragments, but only one pair of Markdown boundaries. */
+export function inlineChangeSpans(
+  parts: readonly ComparisonPart[],
+): ChangeSpan[] {
+  const groups: ChangeSpan[] = [];
+  let original = 0,
+    modified = 0;
+  for (const { kind, change, text } of parts) {
+    const start = { original, modified };
+    const length = text.replace(/\r\n?/g, "\n").length;
+    if (kind !== "insert") original += length;
+    if (kind !== "delete") modified += length;
+    if (change >= 0) {
+      groups[change] = {
+        start: groups[change]?.start ?? start,
+        end: { original, modified },
+      };
+    }
+  }
+  return groups;
+}
 /** A bounded, ordered review stream. The result is never an editable draft. */
 export function inlineParts(
   original: string[],

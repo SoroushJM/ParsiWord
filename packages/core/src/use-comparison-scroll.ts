@@ -1,9 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { compareMarkdown, type MarkdownDiff } from "./markdown-diff";
+import {
+  compareMarkdown,
+  type ChangePosition,
+  type MarkdownDiff,
+} from "./markdown-diff";
 
 type Side = "original" | "modified";
 type View = "source" | "rendered";
-type Anchor = { original: number; modified: number };
+type Anchor = ChangePosition;
 type Point = { source: number; top: number; start?: boolean };
 type Surface = {
   side: HTMLElement;
@@ -11,7 +15,13 @@ type Surface = {
   content: HTMLElement;
   points: Point[];
 };
-type Reading = { side: Side; source: number; gap: number; view: View };
+type Reading = {
+  side: Side;
+  source: number;
+  gap: number;
+  view: View;
+  scrollTop?: number;
+};
 const other = (side: Side): Side =>
   side === "original" ? "modified" : "original";
 const normalize = (text: string) => text.replace(/\r\n?/g, "\n");
@@ -25,10 +35,6 @@ export function comparisonScrollAnchors(
   modified: string,
   diff: MarkdownDiff,
 ): Anchor[] {
-  const ends = (side: Side) =>
-    new Map(diff[side].ranges.map((range) => [range.start, range.end]));
-  const oldEnds = ends("original"),
-    newEnds = ends("modified");
   const anchors: Anchor[] = [{ original: 0, modified: 0 }];
   const unchangedUntil = (original: number, modified: number) => {
     const previous = anchors[anchors.length - 1];
@@ -46,14 +52,10 @@ export function comparisonScrollAnchors(
       });
     anchors.push({ original, modified });
   };
-  diff.original.anchors.forEach((start, index) => {
-    const next = diff.modified.anchors[index];
-    unchangedUntil(start, next);
-    anchors.push({
-      original: oldEnds.get(start) ?? start,
-      modified: newEnds.get(next) ?? next,
-    });
-  });
+  for (const { start, end } of diff.hunks) {
+    unchangedUntil(start.original, start.modified);
+    anchors.push(end);
+  }
   unchangedUntil(normalize(original).length, normalize(modified).length);
   return anchors;
 }
@@ -306,6 +308,7 @@ type Options = {
   original: string;
   modified: string;
   view: View;
+  changeIndex: number | null;
   revision?: string;
   diff?: MarkdownDiff;
 };
@@ -317,6 +320,7 @@ export function useComparisonScroll({
   original,
   modified,
   view,
+  changeIndex,
   revision,
   diff,
 }: Options) {
@@ -328,20 +332,28 @@ export function useComparisonScroll({
     () => comparisonScrollAnchors(original, modified, comparison),
     [original, modified, comparison],
   );
-  const current = useRef({
+  const snapshot = {
     original: normalize(original),
     modified: normalize(modified),
     anchors,
-  });
-  current.current = {
-    original: normalize(original),
-    modified: normalize(modified),
-    anchors,
+    comparison,
+    changeIndex,
   };
+  const current = useRef(snapshot);
+  current.current = snapshot;
+  const pinnedIndex = useRef<number | null>(null);
   const dirty = useRef(true);
   const driver = useRef<Side>("modified");
   const reading = useRef<Reading | null>(null);
   const schedule = useRef<((immediate?: boolean) => void) | null>(null);
+  useLayoutEffect(() => {
+    pinnedIndex.current = null;
+    reading.current = null;
+  }, [comparison]);
+  const revealChange = (index: number) => {
+    pinnedIndex.current = index;
+    schedule.current?.(true);
+  };
   useLayoutEffect(() => {
     dirty.current = true;
     schedule.current?.();
@@ -359,6 +371,7 @@ export function useComparisonScroll({
       ),
     };
     if (!panes.original || !panes.modified) return;
+    pinnedIndex.current = current.current.changeIndex;
     const expected = new WeakMap<HTMLElement, number>();
     let surfaces: Partial<Record<Side, Surface>> = {},
       frame = 0;
@@ -381,7 +394,8 @@ export function useComparisonScroll({
     };
     const update = () => {
       frame = 0;
-      if (dirty.current) {
+      const remeasure = dirty.current;
+      if (remeasure) {
         // Search controls and editor surfaces can be replaced while this
         // comparison stays open; release their detached DOM immediately.
         for (const node of observed)
@@ -408,8 +422,38 @@ export function useComparisonScroll({
       const from = surfaces[driver.current],
         to = surfaces[other(driver.current)];
       if (!from || !to || !from.points.length || !to.points.length) return;
-      if (reading.current && reading.current.view !== view) {
-        const saved = reading.current;
+      // Navigate both panes in one pass. Keep the change aligned through
+      // layout shifts (fonts, images) until the user scrolls or edits.
+      if (pinnedIndex.current !== null) {
+        const hunk = current.current.comparison.hunks[pinnedIndex.current];
+        if (hunk) {
+          const { original, modified } = hunk.start;
+          const gap = Math.max(
+            0,
+            Math.min(
+              from.owner.clientHeight - readingInset(from),
+              to.owner.clientHeight - readingInset(to),
+            ) / 3,
+          );
+          write(surfaces.original!, original, gap);
+          write(surfaces.modified!, modified, gap);
+          reading.current = { side: "modified", source: modified, gap, view };
+          return;
+        }
+      }
+      pinnedIndex.current = null;
+      // A late image above the reading edge can move the text without a
+      // scroll event. Restore the last reading only if the user hasn't moved.
+      const saved = reading.current;
+      if (
+        saved &&
+        (saved.view !== view ||
+          (remeasure &&
+            view === "rendered" &&
+            saved.side === driver.current &&
+            from.owner.scrollTop > 0 &&
+            saved.scrollTop === from.owner.scrollTop))
+      ) {
         const source =
           saved.side === driver.current
             ? saved.source
@@ -431,7 +475,13 @@ export function useComparisonScroll({
       );
       const source = next?.source ?? project(from.points, top, "top");
       const gap = next ? next.top - top : Math.max(0, from.points[0].top - top);
-      reading.current = { side: driver.current, source, gap, view };
+      reading.current = {
+        side: driver.current,
+        source,
+        gap,
+        view,
+        scrollTop: from.owner.scrollTop,
+      };
       write(
         to,
         mapComparisonSource(current.current.anchors, source, driver.current),
@@ -499,12 +549,14 @@ export function useComparisonScroll({
       const surface = surfaces[side];
       if (surface && target !== surface.owner && target !== surface.side)
         return;
+      pinnedIndex.current = null;
       driver.current = side;
       enqueue(true);
     };
     const onIntent = (event: Event) => {
       const side = sideOf(event.target);
       if (!side) return;
+      pinnedIndex.current = null;
       driver.current = side;
       const surface = surfaces[side];
       if (surface) expected.delete(surface.owner);
@@ -531,4 +583,5 @@ export function useComparisonScroll({
       window.removeEventListener("resize", invalidate);
     };
   }, [containerRef, enabled, view]);
+  return revealChange;
 }

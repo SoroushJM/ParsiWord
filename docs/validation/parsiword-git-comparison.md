@@ -1,5 +1,34 @@
 # ParsiWord Git comparison validation
 
+## Reading position after image load — 0.1.15
+
+After manual scrolling, a late image above the reading edge could move the
+visible paragraph off screen. When the document layout changes, the rendered
+comparison now restores the previous Markdown position and gap if the user
+has not scrolled again or edited the document.
+
+The VS Code test waits for both fixture images and fonts, then measures and
+scrolls in a single browser task. Once the headings align, it adds 150 pixels
+to the image height in one column and checks that both headings stay within
+three pixels of their previous position. Both columns take a turn driving
+the scroll. A separate Chromium check delayed the two image responses until
+after manual scrolling. With 580-pixel images, the target paragraph moved
+from y=150 to about y=700 before the fix and stayed within one pixel of
+y=150 afterwards.
+
+## Change selection across layouts — 0.1.14
+
+The selection records the position in both Markdown revisions. Each view
+locates the group containing that position and displays its own group count.
+Switching views preserves the original selection even when a rendered group
+combines several line changes. Navigating to a new group selects its first
+change.
+
+The `grouped.md` test edits two adjacent paragraphs and one distant paragraph.
+The last change used to move from 2/2 in rendered Inline to 2/3 side by side.
+It now maps to 3/3. The test checks both visible paragraphs, the return to
+Inline, source review, and the round trip from 2/3 through 1/2 back to 2/3.
+
 ## Editor-picker Loading recovery — 0.1.12, 2026-10-31
 
 Selecting **ParsiWord Git Comparison** from VS Code's editor picker creates a
@@ -150,7 +179,9 @@ Previous/next controls navigate source changes in side-by-side mode and actual r
 
 Side-by-side panes have a pointer- and keyboard-operable divider. Original stays left and modified stays right; text direction is handled inside each pane. Shared document controls sit above both revisions, and compact source/rich toolbars occupy the same starting row. The original toolbar is visible but disabled. Toolbar/search IDs and search highlight names are scoped per editor.
 
-Side-by-side scrolling is linked in both directions for source and rendered results. It maps visible source positions through paired diff boundaries, then through measured line/block positions in the other revision; it does not assume both documents have the same height. Sticky controls are excluded from the reading edge. Programmatic target scrolls are suppressed as input so they cannot continually drive each other. Layout, font and image changes invalidate measured positions; source/rendered switches retain a logical reading position. Scroll synchronization changes viewport positions only, leaving text, selection and history ownership unchanged. Inline review uses its own single scrolling surface.
+Side-by-side scrolling is linked in both directions for source and rendered results. It maps visible source positions through paired diff boundaries, then through measured line/block positions in the other revision. Sticky controls are excluded from the reading edge. Programmatic target scrolls are suppressed as input so they cannot continually drive each other. Layout, font and image changes invalidate measured positions. Scroll synchronization changes viewport positions only, leaving text, selection and history ownership unchanged. Inline review uses its own single scrolling surface.
+
+Entering **Rendered result → Side by side** shows the selected change in both columns, defaulting to the first change. Previous and Next align both source anchors in one scroll update, even when there is only one change. Manual scrolling and editing release that alignment. The `permissions.md` fixture checks the visible bounds and backgrounds of both paragraphs below the sticky toolbars on entry, return from Inline and navigation after scrolling away.
 
 Each side-by-side column has a viewport of noninteractive trailing scroll space. A shorter revision can therefore align its last shared block at the reading edge even when the other column wraps more lines. Focused input changes refresh measurements after an idle delay; actual scrolling still synchronizes immediately. Rendered inline review overrides the ordinary editor's minimum document height, so short change fragments fit their content instead of becoming full editing canvases. Source-inline spans preserve literal newlines and use native preformatted wrapping; they do not create an extra block with minimum height for each fragment's empty terminal line.
 
