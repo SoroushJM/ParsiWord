@@ -44,7 +44,7 @@ export type MarkdownDiff = {
   coarse: boolean;
 };
 const normalize = (text: string) => text.replace(/\r\n?/g, "\n");
-const wordTokens = (text: string) =>
+export const wordTokens = (text: string) =>
   text.match(/\s+|[\p{L}\p{N}\p{M}\u200c]+|[^\s]/gu) ?? [];
 
 /** Source offsets only; decorations never enter the Markdown or undo history. */
@@ -206,7 +206,7 @@ export function compareMarkdown(
 }
 
 export function changedBlock(
-  diff: DiffSide | undefined,
+  diff: Pick<DiffSide, "ranges" | "kind"> | undefined,
   start: number,
   end: number,
 ) {

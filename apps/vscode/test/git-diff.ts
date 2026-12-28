@@ -279,6 +279,108 @@ export async function testGitDiff(
       "Grouped inline and line-based navigation preserve the selected Markdown change in both directions",
     );
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    const tableUri = vscode.Uri.joinPath(
+      vscode.workspace.workspaceFolders![0].uri,
+      "table-diff.md",
+    );
+    const savedTable = await readFile(tableUri.fsPath, "utf8");
+    await vscode.commands.executeCommand("parsiword.gitDiff", tableUri);
+    const tableFrame = await comparison();
+    await setEnglish(tableFrame);
+    await page.setViewportSize({ width: 1840, height: 800 });
+    await workbench.update(
+      "colorTheme",
+      "Default Dark Modern",
+      vscode.ConfigurationTarget.Workspace,
+    );
+    await expect(page.locator(".monaco-workbench")).toHaveClass(/vs-dark/);
+    await setMode(tableFrame, "rendered", "side-by-side");
+    const tableCounter = tableFrame.locator("[data-comparison-position]");
+    await expect(tableCounter).toHaveText("1 / 3");
+    for (const [side, pane] of Object.entries(sides(tableFrame))) {
+      await expect(
+        pane.locator(
+          ".rich-document > [data-diff=delete], .rich-document > [data-diff=insert]",
+        ),
+      ).toHaveCount(0);
+      const current = pane.locator("tr[data-current-row]");
+      await expect(current).toContainText("fileName={name}");
+      await expect(current.locator("td[data-diff]")).toHaveCount(2);
+      await expect(current.locator("td").first()).not.toHaveAttribute(
+        "data-diff",
+        /.+/,
+      );
+      await expect(
+        current.locator("td").last().locator("[data-diff-word]"),
+      ).toHaveText(side === "original" ? "10" : "20");
+      await expect(pane.locator("td[data-diff]")).toHaveCount(4);
+    }
+    await page.screenshot({ path: join(artifact, "git-table-side.png") });
+    await control(tableFrame, "Next change").click();
+    await expect(tableCounter).toHaveText("2 / 3");
+    await expect(
+      sides(tableFrame).modified.locator("tr[data-current-row]"),
+    ).toContainText("مجوز جدید");
+    await control(tableFrame, "Next change").click();
+    for (const pane of Object.values(sides(tableFrame))) {
+      await expect(pane.locator("tr[data-current-row]")).toContainText(
+        "GET Last",
+      );
+      await expect(pane.locator("tr[data-current-row]")).toBeInViewport();
+    }
+    await setMode(tableFrame, "rendered", "inline");
+    const review = tableFrame.locator(".comparison-inline");
+    await expect(review.locator("table")).toHaveCount(1);
+    await expect(tableCounter).toHaveText("3 / 3");
+    await expect(review.locator("tr[data-current-row]")).toBeInViewport();
+    await control(tableFrame, "Next change").click();
+    const limit = review.locator("tr[data-current-row] td").last();
+    await expect(limit.locator("[data-diff-word=delete]")).toHaveText("10");
+    await expect(limit.locator("[data-diff-word=delete]")).toHaveCSS(
+      "text-decoration-line",
+      "none",
+    );
+    await expect(limit.locator("[data-diff-word=insert]")).toHaveText("20");
+    await expect(limit).toHaveText("Maximum 10 20 files");
+    await expect(
+      review.locator("tr[data-current-row] td").nth(1),
+    ).toContainText("Tenant selection Android only");
+    await expect(limit).toBeInViewport();
+    await page.screenshot({ path: join(artifact, "git-table-inline.png") });
+    await setMode(tableFrame, "rendered", "side-by-side");
+    const editableCell = sides(tableFrame)
+      .modified.locator("tr[data-current-row] td")
+      .last();
+    await editableCell.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" revised");
+    await expect(
+      editableCell.locator("[data-diff-word=insert]").last(),
+    ).toContainText("revised");
+    const tableDocument = await vscode.workspace.openTextDocument(tableUri);
+    await until(
+      () => tableDocument.getText(),
+      (text) => text.includes("Maximum 20 files revised"),
+      "table cell edit",
+    );
+    assert.ok(!tableDocument.getText().includes("data-diff"));
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+    await until(
+      () => tableDocument.isDirty,
+      (dirty) => !dirty,
+      "revert fixture edit",
+    );
+    await workbench.update(
+      "colorTheme",
+      previousTheme,
+      vscode.ConfigurationTarget.Workspace,
+    );
+    await page.setViewportSize(initialViewport);
+    assert.equal(await readFile(tableUri.fsPath, "utf8"), savedTable);
+    record(
+      "Rendered table review isolates changed cells and words, navigates adjacent and distant rows and leaves Markdown untouched",
+    );
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     const manual = vscode.Uri.joinPath(
       vscode.workspace.workspaceFolders![0].uri,
       "nested folder/permissions.md",

@@ -28,7 +28,8 @@ import { mathLanguage } from "./rich-content";
 import { paragraphDirection, type Direction } from "./document-model";
 import { canApplyMarkdown } from "./document-limits";
 import { rawMarkdownLabel, type SourcePosition } from "./rich-editor-markdown";
-import { changedBlock, type DiffSide } from "./markdown-diff";
+import { changedBlock } from "./markdown-diff";
+import type { TableMarks, RenderedDiffSide } from "./table-comparison";
 import {
   browserImageUrl,
   markdownImage,
@@ -688,15 +689,59 @@ export const MarkdownLengthLimit = Extension.create<{
   },
 });
 
+function decorateTable(
+  decorations: Decoration[],
+  table: ProseMirrorNode,
+  pos: number,
+  marks: TableMarks,
+  current?: number,
+) {
+  table.forEach((row, rowOffset, i) => {
+    const mark = marks.rows[i];
+    if (!mark) return;
+    const start = pos + 1 + rowOffset;
+    const attrs: Record<string, string> = {};
+    if (mark.source) {
+      attrs["data-row-start"] = String(mark.source.start);
+      attrs["data-row-end"] = String(mark.source.end);
+    }
+    if (mark.change !== undefined) {
+      const index = marks.offset + mark.change;
+      attrs["data-inline-change"] = String(index);
+      if (index === current) attrs["data-current-row"] = "true";
+    }
+    if (mark.kind) attrs["data-diff"] = mark.kind;
+    if (Object.keys(attrs).length)
+      decorations.push(Decoration.node(start, start + row.nodeSize, attrs));
+    row.forEach((cell, offset, j) => {
+      const change = mark.cells[j];
+      if (!change) return;
+      const from = start + 1 + offset;
+      const attr: Record<string, string> = {};
+      if (change.kind) attr["data-diff"] = change.kind;
+      if (change.alignment) attr["data-diff-align"] = change.alignment;
+      decorations.push(Decoration.node(from, from + cell.nodeSize, attr));
+      for (const word of change.words ?? []) {
+        if (word.end > (cell.firstChild?.content.size ?? 0)) continue;
+        decorations.push(
+          Decoration.inline(from + 2 + word.start, from + 2 + word.end, {
+            "data-diff-word": word.kind,
+          }),
+        );
+      }
+    });
+  });
+}
+
 export function sourceAnnotations(
   getPositions: (doc: ProseMirrorNode) => SourcePosition[],
   getDirection: () => Direction,
-  getDiff: () => DiffSide | undefined = () => undefined,
+  getDiff: () => RenderedDiffSide | undefined = () => undefined,
 ) {
   let previousPositions: SourcePosition[] | undefined;
   let previousDoc: ProseMirrorNode | undefined;
   let previousDirection: Direction | undefined;
-  let previousDiff: DiffSide | undefined;
+  let previousDiff: RenderedDiffSide | undefined;
   let cached = DecorationSet.empty;
   const directions = new WeakMap<
     ProseMirrorNode,
@@ -721,19 +766,27 @@ export function sourceAnnotations(
                 return cached;
               const end = positions[positions.length - 1]?.end || 0;
               const decorations: Decoration[] = [];
-              let index = 0;
+              let index = 0,
+                tableIndex = 0;
               state.doc.forEach((node, pos) => {
                 const span = positions[index++];
+                const table =
+                  node.type.name === "table"
+                    ? diff?.tables?.get(tableIndex++)
+                    : undefined;
+                if (table)
+                  decorateTable(decorations, node, pos, table, diff?.current);
                 decorations.push(
                   Decoration.node(pos, pos + node.nodeSize, {
                     "data-source-start": String(span?.start ?? end),
                     "data-source-end": String(span?.end ?? end),
-                    "data-diff":
-                      changedBlock(
-                        diff,
-                        span?.start ?? end,
-                        span?.end ?? end,
-                      ) ?? "",
+                    "data-diff": table
+                      ? ""
+                      : (changedBlock(
+                          diff,
+                          span?.start ?? end,
+                          span?.end ?? end,
+                        ) ?? ""),
                   }),
                 );
               });

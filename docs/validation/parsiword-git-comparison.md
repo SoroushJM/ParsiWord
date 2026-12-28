@@ -1,5 +1,16 @@
 # ParsiWord Git comparison validation
 
+## Rendered table changes — 0.1.16
+
+The Git fixture in `table-diff.md` changes two cells on one route, a Persian
+phrase on the next row and a value 80 rows farther down. Both rendered
+layouts report three stops. The test checks the unchanged route, word
+highlights, navigation to the last row, and a single Inline table with the
+old and new numbers separated and no strike-through. It edits a working-tree
+cell, checks the native document, reverts the edit and verifies the saved
+Markdown. See [table comparison](../table-comparison.md) for the behavior
+of added columns, alignment changes and source-only edits.
+
 ## Reading position after image load — 0.1.15
 
 After manual scrolling, a late image above the reading edge could move the

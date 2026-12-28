@@ -20,6 +20,7 @@ import {
 import type { Editor } from "@tiptap/react";
 import { EditorSearch, type SearchRequest } from "./EditorSearch";
 import { compareMarkdown } from "./markdown-diff";
+import type { RenderedDiffSide } from "./table-comparison";
 import { DiffToolbar } from "./DiffToolbar";
 import { useDisplayTheme } from "./display-theme";
 import { DocumentSession, type MutationOrigin } from "./document-session";
@@ -78,6 +79,7 @@ function App({
   instanceId,
   controlsTarget,
   displaySettings,
+  renderedDiff,
 }: {
   host?: EditorHost;
   mode?: DocumentViewMode;
@@ -85,6 +87,7 @@ function App({
   instanceId?: string;
   controlsTarget?: HTMLElement | null;
   displaySettings?: ExportSettings;
+  renderedDiff?: RenderedDiffSide;
 } = {}) {
   const { t, dir, number, locale } = useLocale();
   const platform = host ?? editorHost();
@@ -954,7 +957,7 @@ function App({
                           onStartWriting={focusEditor}
                           onCompositionChange={onCompositionChange}
                           onRejected={onRichRejected}
-                          diff={diffSide}
+                          diff={renderedDiff ?? diffSide}
                           readOnly={readOnly}
                           resolveImage={
                             platform.resolveImage ?? localImages.resolveImage

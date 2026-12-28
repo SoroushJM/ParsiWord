@@ -255,10 +255,10 @@ function measure(
       );
   } else {
     for (const block of content.querySelectorAll<HTMLElement>(
-      "[data-source-start]",
+      "[data-source-start], [data-row-start]",
     )) {
-      const start = Number(block.dataset.sourceStart),
-        end = Number(block.dataset.sourceEnd);
+      const start = Number(block.dataset.rowStart ?? block.dataset.sourceStart),
+        end = Number(block.dataset.rowEnd ?? block.dataset.sourceEnd);
       if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
       const box = block.getBoundingClientRect();
       points.push(
@@ -311,6 +311,7 @@ type Options = {
   changeIndex: number | null;
   revision?: string;
   diff?: MarkdownDiff;
+  navigation?: MarkdownDiff["hunks"];
 };
 
 /** Synchronize the visible Markdown position, never the edited text/history. */
@@ -323,6 +324,7 @@ export function useComparisonScroll({
   changeIndex,
   revision,
   diff,
+  navigation,
 }: Options) {
   const comparison = useMemo(
     () => diff ?? compareMarkdown(original, modified),
@@ -336,7 +338,7 @@ export function useComparisonScroll({
     original: normalize(original),
     modified: normalize(modified),
     anchors,
-    comparison,
+    navigation: navigation ?? comparison.hunks,
     changeIndex,
   };
   const current = useRef(snapshot);
@@ -425,7 +427,7 @@ export function useComparisonScroll({
       // Navigate both panes in one pass. Keep the change aligned through
       // layout shifts (fonts, images) until the user scrolls or edits.
       if (pinnedIndex.current !== null) {
-        const hunk = current.current.comparison.hunks[pinnedIndex.current];
+        const hunk = current.current.navigation[pinnedIndex.current];
         if (hunk) {
           const { original, modified } = hunk.start;
           const gap = Math.max(
@@ -523,6 +525,8 @@ export function useComparisonScroll({
       attributeFilter: [
         "data-source-start",
         "data-source-end",
+        "data-row-start",
+        "data-row-end",
         "data-highlighted",
       ],
     });

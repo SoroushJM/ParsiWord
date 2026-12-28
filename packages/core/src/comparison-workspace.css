@@ -218,3 +218,49 @@
     border-inline-start: 0.1875rem solid Highlight;
   }
 }
+/* Table changes are decorations. Keep text, code and link foregrounds intact. */
+.comparison-workspace .rich-document :is(td, th)[data-diff="insert"],
+.comparison-workspace .rich-document tr[data-diff="insert"] > * {
+  background-color: var(--diff-insert-background);
+}
+.comparison-workspace .rich-document :is(td, th)[data-diff="delete"],
+.comparison-workspace .rich-document tr[data-diff="delete"] > * {
+  background-color: var(--diff-delete-background);
+}
+.comparison-workspace .rich-document :is(td, th)[data-diff="mixed"] {
+  background-color: color-mix(
+    in srgb,
+    var(--vscode-focusBorder, #5895db) 7%,
+    transparent
+  );
+}
+.comparison-workspace .rich-document [data-diff-word="insert"] {
+  background-color: var(
+    --diff-insert-word,
+    var(--vscode-diffEditor-insertedTextBackground, #4bb95755)
+  );
+}
+.comparison-workspace .rich-document [data-diff-word="delete"] {
+  background-color: var(
+    --diff-delete-word,
+    var(--vscode-diffEditor-removedTextBackground, #dc50504d)
+  );
+}
+.comparison-workspace .rich-document tr[data-current-row] {
+  outline: 0.0625rem solid var(--vscode-focusBorder, #5895db);
+  outline-offset: -0.0625rem;
+}
+.comparison-workspace .rich-document th[data-diff-align] {
+  box-shadow: inset 0 -0.1875rem var(--vscode-focusBorder, #5895db);
+}
+@media (forced-colors: active) {
+  .comparison-workspace .rich-document :is(tr, td, th)[data-diff],
+  .comparison-workspace .rich-document [data-diff-word],
+  .comparison-workspace .rich-document th[data-diff-align] {
+    outline: 1px solid Highlight;
+  }
+  .comparison-workspace .rich-document [data-diff-word="delete"],
+  .comparison-workspace .rich-document :is(tr, td, th)[data-diff="delete"] {
+    outline-style: dashed;
+  }
+}

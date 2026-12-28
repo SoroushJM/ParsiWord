@@ -12,6 +12,7 @@ import {
 import App from "./App";
 import { EditablePreview } from "./EditablePreview";
 import { MarkdownSourceHighlighter } from "./markdown-source-highlight";
+import { renderedComparison, type ReviewPart } from "./rendered-comparison";
 import { parseRichMarkdown } from "./rich-editor-markdown";
 import {
   changeIndexAt,
@@ -78,33 +79,12 @@ function InlineSource({
   );
 }
 
-function reviewModel(before: string, after: string, view: View) {
-  const documents =
-    view === "rendered"
-      ? {
-          original: parseRichMarkdown(before),
-          modified: parseRichMarkdown(after),
-        }
-      : null;
-  const parts = (() => {
-    const units = (
-      text: string,
-      parsed: ReturnType<typeof parseRichMarkdown>,
-    ) =>
-      parsed.positions.map((position, index) =>
-        text.slice(
-          index ? position.start : 0,
-          parsed.positions[index + 1]?.start ?? text.length,
-        ),
-      );
-    return documents
-      ? inlineParts(
-          units(before, documents.original),
-          units(after, documents.modified),
-        )
-      : inlineParts(sourceUnits(before), sourceUnits(after));
-  })();
-  return { documents, parts, groups: inlineChangeSpans(parts) };
+function sourceReview(before: string, after: string) {
+  const parts: ReviewPart[] = inlineParts(
+    sourceUnits(before),
+    sourceUnits(after),
+  );
+  return { documents: null, parts, groups: inlineChangeSpans(parts) };
 }
 
 function revealInline(container: HTMLElement | null, index: number) {
@@ -115,13 +95,16 @@ function revealInline(container: HTMLElement | null, index: number) {
 
 function InlineReview({
   model: { documents, parts },
+  current,
   view,
   host,
   originalImage,
   originalLink,
   settings,
 }: {
-  model: ReturnType<typeof reviewModel>;
+  model:
+    ReturnType<typeof sourceReview> | ReturnType<typeof renderedComparison>;
+  current: number;
   view: View;
   host: EditorHost;
   originalImage?: EditorHost["resolveImage"];
@@ -150,7 +133,7 @@ function InlineReview({
       )}
       {parts.map((part, index) => (
         <section
-          key={`${view}-${index}-${part.text}-${definitionKeys ? definitionKeys[part.kind === "delete" ? "original" : "modified"] : ""}`}
+          key={`${view}-${index}-${part.table?.previous ?? ""}-${part.text}-${definitionKeys ? definitionKeys[part.kind === "delete" ? "original" : "modified"] : ""}`}
           className="comparison-part"
           data-diff={part.kind === "same" ? undefined : part.kind}
           data-inline-change={part.change < 0 ? undefined : part.change}
@@ -176,6 +159,17 @@ function InlineReview({
           ) : (
             <EditablePreview
               markdown={part.text}
+              reviewDocument={part.table?.document}
+              diff={
+                part.table
+                  ? {
+                      kind: "insert",
+                      ranges: [],
+                      current,
+                      tables: new Map([[0, part.table.marks]]),
+                    }
+                  : undefined
+              }
               direction={settings.direction}
               fontFamily={settings.fontFamily}
               fontSize={settings.fontSize}
@@ -361,22 +355,69 @@ export function ComparisonWorkspace({
       }),
     [host],
   );
-  const diff = useMemo(
-    () => compareMarkdown(comparison.other, markdown),
-    [comparison.other, markdown],
+  const reviewing = layout === "inline" && !editing;
+  const tablePreview =
+    view === "rendered" &&
+    comparison.other.includes("|") &&
+    markdown.includes("|");
+  // Defer only review annotations during typing. The editable document,
+  // saving and exports continue to use the live Markdown.
+  const [settled, setSettled] = useState(markdown);
+  useEffect(() => {
+    if (!tablePreview || reviewing) {
+      setSettled(markdown);
+      return;
+    }
+    const timer = setTimeout(() => setSettled(markdown), 180);
+    return () => clearTimeout(timer);
+  }, [markdown, tablePreview, reviewing]);
+  const before = comparison.other.replace(/\r\n?/g, "\n");
+  const after = (tablePreview && !reviewing ? settled : markdown).replace(
+    /\r\n?/g,
+    "\n",
+  );
+  const diff = useMemo(() => compareMarkdown(before, after), [before, after]);
+  const render = tablePreview || (view === "rendered" && reviewing);
+  const oldDoc = useMemo(
+    () => (render ? parseRichMarkdown(before) : null),
+    [render, before],
+  );
+  const newDoc = useMemo(
+    () => (render ? parseRichMarkdown(after) : null),
+    [render, after],
+  );
+  const rendered = useMemo(
+    () =>
+      oldDoc && newDoc
+        ? renderedComparison(
+            before,
+            after,
+            { original: oldDoc, modified: newDoc },
+            diff,
+            reviewing,
+          )
+        : null,
+    [before, after, oldDoc, newDoc, diff, reviewing],
   );
   const model = useMemo(
-    () =>
-      layout === "inline" && !editing
-        ? reviewModel(comparison.other, markdown, view)
-        : null,
-    [comparison.other, markdown, view, layout, editing],
+    () => (reviewing ? (rendered ?? sourceReview(before, after)) : null),
+    [reviewing, rendered, before, after],
   );
   // Retain the exact line position while a broader inline group is shown.
   // Only explicit navigation replaces it with a new selection.
-  const changes = model?.groups ?? diff.hunks;
+  const changes = model?.groups ?? rendered?.hunks ?? diff.hunks;
   const count = changes.length;
   const index = changeIndexAt(changes, selectedChange);
+  const sides = useMemo(
+    () =>
+      rendered
+        ? {
+            original: { ...rendered.original, current: index },
+            modified: { ...rendered.modified, current: index },
+          }
+        : diff,
+    [rendered, index, diff],
+  );
   useEffect(() => {
     if (!model || !count) return;
     const frame = requestAnimationFrame(() =>
@@ -393,6 +434,7 @@ export function ComparisonWorkspace({
     view,
     revision: JSON.stringify(displaySettings),
     diff,
+    navigation: changes,
   });
   const navigate = (step: number) => {
     if (!count) return;
@@ -489,10 +531,10 @@ export function ComparisonWorkspace({
         </nav>
         <span className="comparison-counts flex items-center gap-1">
           <span className="px-1 py-0.5" data-diff="delete">
-            −{number(diff.original.count)}
+            −{number(sides.original.count)}
           </span>
           <span className="px-1 py-0.5" data-diff="insert">
-            +{number(diff.modified.count)}
+            +{number(sides.modified.count)}
           </span>
         </span>
         <Button
@@ -621,6 +663,7 @@ export function ComparisonWorkspace({
                 </div>
                 <App
                   host={hosts[side]}
+                  renderedDiff={view === "rendered" ? sides[side] : undefined}
                   mode={view}
                   embedded
                   instanceId={side}
@@ -648,6 +691,7 @@ export function ComparisonWorkspace({
       {model && (
         <InlineReview
           model={model}
+          current={index}
           view={view}
           host={host}
           originalImage={resolveOriginalImage}

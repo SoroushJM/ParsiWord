@@ -94,6 +94,24 @@ await writeFile(
 );
 const permissions = resolve(fixture, "nested folder/permissions.md");
 const grouped = resolve(fixture, "grouped.md");
+const tableComparison = resolve(fixture, "table-diff.md");
+const tableText = (edited) =>
+  [
+    "## Files and sharing",
+    "",
+    "| Method and route | Expected failures | Client handling and gaps |",
+    "| --- | --- | --- |",
+    "| POST `File/upload` | Upload errors | Upload feedback |",
+    "| GET `File/download/{fileId}` | File lookup | Download by ID |",
+    edited
+      ? "| GET `File/download?fileName={name}` | Android only, 404 `file_name_not_found` | Maximum 20 files |"
+      : "| GET `File/download?fileName={name}` | Tenant selection, 404 `file_name_not_found` | Maximum 10 files |",
+    `| GET Permissions | ${edited ? "مجوز جدید" : "مجوز قبلی"} | Access |`,
+    ...Array.from({ length: 80 }, (_, i) => `| GET Files/${i} | 403 | Access |`),
+    `| GET Last | ${edited ? "Updated" : "Original"} | Done |`,
+    "",
+  ].join("\n");
+await writeFile(tableComparison, tableText(false));
 const groupedText = (version) =>
   `بخش اول ${version}\n\nبخش دوم ${version}\n\n` +
   scrollContent +
@@ -124,6 +142,7 @@ git(["config", "commit.gpgsign", "false"]);
 git(["add", "."]);
 git(["commit", "--allow-empty", "-m", "Integration fixture"]);
 await writeFile(grouped, groupedText("جدید و طولانی‌تر"));
+await writeFile(tableComparison, tableText(true));
 await writeFile(
   permissions,
   manual(

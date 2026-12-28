@@ -40,7 +40,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import "./editable-preview.css";
-import type { DiffSide } from "./markdown-diff";
+import type { RenderedDiffSide } from "./table-comparison";
+import type { JSONContent } from "@tiptap/core";
 import { browserImageUrl, markdownImage } from "./markdown-image";
 import "./markdown-image.css";
 import { ImageResolverContext } from "./image-resource";
@@ -65,7 +66,8 @@ type Props = {
     string,
     { url?: string; title?: string | null }
   >;
-  diff?: DiffSide;
+  diff?: RenderedDiffSide;
+  reviewDocument?: JSONContent;
   onEditor?: (editor: Editor | null, source?: RichSourceDocument) => void;
   resolveImage?: (source: string) => Promise<string | null>;
   openLink?: EditorHost["openLink"];
@@ -82,6 +84,7 @@ export const EditablePreview = memo(function EditablePreview({
   onRejected,
   readOnly = false,
   diff,
+  reviewDocument,
   onEditor,
   resolveImage,
   openLink,
@@ -223,7 +226,7 @@ export const EditablePreview = memo(function EditablePreview({
     extensions,
     shouldRerenderOnTransaction: false,
     editable: !readOnly,
-    content: initial.document,
+    content: readOnly && reviewDocument ? reviewDocument : initial.document,
     editorProps: {
       attributes: {
         class: "prose rich-document",
