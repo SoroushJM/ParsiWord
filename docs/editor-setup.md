@@ -26,6 +26,7 @@
 ۱. از فهرست فرمان‌های Zed، `zed: open tasks` را اجرا کن. نمونهٔ مربوط به سیستم‌عامل خود را در `tasks.json` بگذار و ذخیره کن. برای محدود کردن فرمان به یک پروژه، به‌جای آن از `zed: open project tasks` و فایل `.zed/tasks.json` همان پروژه استفاده کن.
 
 - [فرمان Windows](../packages/core/src/editor-setup/windows.tasks.json)
+- [اتصال مستقیم به Chrome در ویندوز، بدون تغییر برنامهٔ پیش‌فرض](#zed-chrome)
 - [فرمان Linux](../packages/core/src/editor-setup/linux.tasks.json)
 - [فرمان macOS](../packages/core/src/editor-setup/mac.tasks.json)
 
@@ -34,6 +35,26 @@
 ۳. در ویرایشگر متن Zed، یک فایل Markdown ذخیره‌شده را باز کن. در ویندوز و لینوکس `Ctrl+Alt+M` و در مک `Control+Option+M` را بزن. Zed ابتدا سند جاری را ذخیره می‌کند و سپس مسیر آن را به برنامهٔ پیش‌فرض می‌دهد. برای آزمایش بدون میان‌بر از `task: spawn` فرمان `ParsiWord` را انتخاب کن. اگر کلیدها با تنظیمات خودت تداخل دارند، در `keymap.json` ترکیب `ctrl-alt-m` را تغییر بده.
 
 مسیر از طریق متغیر محیطی `PARSIWORD_FILE` به فرمان می‌رسد. برای حفظ فاصله، حروف فارسی و نشانه‌هایی مثل `&` و `$` در نام فایل، `$ZED_FILE` را مستقیم در متن فرمان قرار نده. مستندات [فرمان‌های Zed](https://zed.dev/docs/tasks) و [تعریف میان‌بر](https://zed.dev/docs/key-bindings) جزئیات این تنظیمات را توضیح می‌دهند.
+
+<a id="zed-chrome"></a>
+
+## باز کردن مستقیم پارسی‌ورد از Zed در ویندوز
+
+اگر می‌خواهی دوبار کلیک روی فایل همچنان ویرایشگر فعلی را باز کند، از این روش به‌جای فرمان عمومی Windows استفاده کن. ابتدا پارسی‌ورد را در Chrome نصب کن و یک بار آن را ببند و دوباره باز کن.
+
+۱. برای پیدا کردن فرمان ثبت‌شدهٔ برنامه‌های Chrome برای فایل‌های Markdown، این دستور فقط‌خواندنی را در PowerShell اجرا کن.
+
+```powershell
+(Get-Item 'HKCU:\Software\Classes\.md\OpenWithProgids').GetValueNames() |
+  Where-Object { $_ -like 'Chrome.*' } |
+  ForEach-Object { (Get-Item "HKCU:\Software\Classes\$_\shell\open\command").GetValue('') }
+```
+
+۲. از بین نتایج، فقط سطری را انتخاب کن که نام فایل اجرایی آن مربوط به پارسی‌ورد است. اگر چنین سطری وجود ندارد، ابتدا در منوی «باز کردن با» ویندوز، ثبت شدن پارسی‌ورد را بررسی کن.
+
+۳. در [نمونهٔ tasks.json](zed-windows-chrome/tasks.json)، `<PARSIWORD_EXE>` را با مسیر فایل اجرایی بدون گیومه و `<APP_ID>` را با مقدار بعد از `--app-id=` جایگزین کن. داخل رشتهٔ JSON هر `\` را به صورت `\\` بنویس. اگر مقدار `--profile-directory` متفاوت است، `Default` را هم عوض کن. مسیر سند را خود Zed می‌دهد.
+
+۴. فرمان را با نام `ParsiWord` فقط یک بار در تنظیمات Zed قرار بده و [میان‌بر مخصوص Markdown](zed-windows-chrome/keymap.json) را به فهرست میان‌برهای موجود اضافه کن. روی فایل آزمایشی `Ctrl+Alt+M` را بزن. Chrome ممکن است برای باز کردن فایل و سپس ذخیرهٔ تغییرات دو بار اجازه بخواهد.
 
 ## باز شدن خودکار در ویرایشگرهای دیگر
 

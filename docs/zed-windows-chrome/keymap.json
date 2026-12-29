@@ -1,0 +1,13 @@
+[
+  {
+    "context": "Editor && mode == full && (extension == md || extension == markdown || extension == MD || extension == MARKDOWN)",
+    "bindings": {
+      "ctrl-alt-m": [
+        "task::Spawn",
+        {
+          "task_name": "ParsiWord"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "label": "ParsiWord",
+    "save": "current",
+    "reveal": "never",
+    "hide": "on_success",
+    "env": {
+      "PARSIWORD_FILE": "$ZED_FILE"
+    },
+    "shell": {
+      "with_arguments": {
+        "program": "powershell.exe",
+        "args": [
+          "-NoProfile"
+        ]
+      }
+    },
+    "command": "if ([IO.Path]::GetExtension([Environment]::GetEnvironmentVariable('PARSIWORD_FILE')) -in '.md','.markdown') { Start-Process -FilePath '<PARSIWORD_EXE>' -ArgumentList ('--profile-directory=Default --app-id=<APP_ID> --single-argument ' + [Environment]::GetEnvironmentVariable('PARSIWORD_FILE')) -WindowStyle Normal }"
+  }
+]
