@@ -9,11 +9,12 @@ import {
   presetIds,
   presets,
   type AppearanceSettings,
+  type ColorRole,
 } from "./appearance";
 import { isClientMessage, isHostMessage } from "./host-protocol";
 
 describe("device appearance contract", () => {
-  it("defines complete and separate light/dark palettes for all four families", () => {
+  it("defines complete and separate light/dark palettes for every family", () => {
     for (const family of presetIds)
       for (const mode of ["light", "dark"] as const) {
         expect(Object.keys(presets[family][mode]).sort()).toEqual(
@@ -23,6 +24,44 @@ describe("device appearance contract", () => {
           presets[family].dark.background,
         );
       }
+  });
+  it("keeps text and syntax legible on the new light and dark surfaces", () => {
+    function luminance(hex: string) {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    for (const id of [
+      "turquoise",
+      "pomegranate",
+      "saffron",
+      "aurora",
+    ] as const) {
+      for (const p of Object.values(presets[id])) {
+        const check = (ink: ColorRole, surface: ColorRole) => {
+          const a = luminance(p[ink]),
+            b = luminance(p[surface]);
+          expect(
+            (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+            id + " " + ink + " on " + surface,
+          ).toBeGreaterThanOrEqual(4.5);
+        };
+        check("primary-foreground", "primary");
+        check("muted-foreground", "background");
+        check("source-foreground", "source-background");
+        check("document-foreground", "preview-background");
+        check("document-link", "preview-background");
+        check("document-heading", "preview-background");
+        for (const role of colorRoles) {
+          if (role.startsWith("syntax-"))
+            check(role, "document-code-background");
+          if (role.startsWith("source-syntax-") || role.startsWith("markdown-"))
+            check(role, "source-background");
+        }
+      }
+    }
   });
   it("keeps palette overrides and Markdown/code roles independent", () => {
     const settings: AppearanceSettings = {

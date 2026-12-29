@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  Check,
   Download,
   Palette as PaletteIcon,
   Plus,
@@ -33,6 +34,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocale } from "./locale";
+import { resolveDisplayTheme } from "./display-theme";
 import { editorHost } from "./host";
 import {
   colorGroups,
@@ -313,7 +315,7 @@ function ThemePanel({
       >
         <DialogHeader className="theme-panel-header">
           <DialogTitle>{t("تم و رنگ‌ها")}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             {t(
               "رنگ‌های محیط، Markdown و کد را جدا تنظیم کن. تغییرات را روی سند فعلی می‌بینی.",
             )}
@@ -355,8 +357,19 @@ function ThemePanel({
               disabled={following}
               aria-label={t("حالت نمایش")}
               onValueChange={(value) => {
-                if (value === "light" || value === "dark" || value === "system")
-                  update({ ...draft, mode: value });
+                if (
+                  value === "light" ||
+                  value === "dark" ||
+                  value === "system"
+                ) {
+                  const { resolvedTheme: nextPalette } = resolveDisplayTheme(
+                    value,
+                    window.matchMedia("(prefers-color-scheme: dark)").matches,
+                  );
+                  if (nextPalette !== palette) clearInputs();
+                  setPalette(nextPalette);
+                  update({ ...draft, mode: value }, nextPalette);
+                }
               }}
             >
               <ToggleGroupItem value="light">{t("روشن")}</ToggleGroupItem>
@@ -413,32 +426,63 @@ function ThemePanel({
                 aria-label={t("خانوادهٔ تم")}
                 className="theme-presets"
               >
-                {presetIds.map((preset) => (
-                  <ToggleGroupItem
-                    value={preset}
-                    key={preset}
-                    className="theme-preset"
-                  >
-                    <span className="theme-preset-colors" aria-hidden="true">
-                      {[
-                        "background",
-                        "source-background",
-                        "primary",
-                        "syntax-keyword",
-                        "syntax-string",
-                      ].map((role) => (
+                {presetIds.map((preset) => {
+                  const swatch = presets[preset][palette];
+                  return (
+                    <ToggleGroupItem
+                      key={preset}
+                      value={preset}
+                      className="theme-preset"
+                      style={{
+                        backgroundColor: swatch.background,
+                        color: swatch.foreground,
+                        borderColor:
+                          draft.selected === preset
+                            ? swatch.primary
+                            : swatch.border,
+                      }}
+                    >
+                      <span
+                        className="theme-specimen"
+                        aria-hidden="true"
+                        style={{
+                          backgroundColor: swatch.primary,
+                          color: swatch["primary-foreground"],
+                        }}
+                      >
+                        {dir === "rtl" ? "آ" : "Aa"}
+                      </span>
+                      <span className="theme-preset-label">
+                        <span>{t(presetNames[preset])}</span>
                         <span
-                          key={role}
-                          style={{
-                            backgroundColor:
-                              presets[preset][palette][role as ColorRole],
-                          }}
+                          className="theme-preset-colors"
+                          aria-hidden="true"
+                        >
+                          {(
+                            [
+                              "primary",
+                              "source-syntax-heading",
+                              "syntax-keyword",
+                              "syntax-title",
+                              "syntax-string",
+                            ] as const
+                          ).map((role) => (
+                            <span
+                              key={role}
+                              style={{ backgroundColor: swatch[role] }}
+                            />
+                          ))}
+                        </span>
+                      </span>
+                      {draft.selected === preset && (
+                        <Check
+                          className="theme-preset-check"
+                          aria-hidden="true"
                         />
-                      ))}
-                    </span>
-                    <span>{t(presetNames[preset])}</span>
-                  </ToggleGroupItem>
-                ))}
+                      )}
+                    </ToggleGroupItem>
+                  );
+                })}
               </ToggleGroup>
               <div
                 className="theme-sample"
@@ -456,7 +500,7 @@ function ThemePanel({
                 <span style={{ color: colors["syntax-keyword"] }}>const</span>
                 {" theme = "}
                 <span style={{ color: colors["syntax-string"] }}>
-                  "رنگ‌های من"
+                  "{t("رنگ‌های من")}"
                 </span>
                 {";"}
                 <br />

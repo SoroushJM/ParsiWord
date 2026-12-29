@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
-import { defaultAppearance } from "../packages/core/src/appearance";
+import {
+  defaultAppearance,
+  presets,
+  presetNames,
+} from "../packages/core/src/appearance";
 
 const source =
   '# عنوان فارسی\n\n**متن پررنگ** و *مورب* و [پیوند](https://example.com).\n\n```ts\nconst message = "سلام"; // comment\n```\n';
@@ -33,6 +37,51 @@ const save = (page: Page) =>
     .getByRole("dialog")
     .getByRole("button", { name: "ذخیره", exact: true })
     .click();
+
+test("preset previews follow display mode and persist across reloads without changing Markdown", async ({
+  page,
+}) => {
+  await open(page, 320);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const dialog = page.getByRole("dialog");
+  const mode = dialog.getByRole("radiogroup", {
+    name: "حالت نمایش",
+    exact: true,
+  });
+  for (const id of ["turquoise", "pomegranate", "saffron", "aurora"] as const) {
+    const button = dialog.getByRole("radio", {
+      name: presetNames[id],
+      exact: true,
+    });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-checked", "true");
+    expect(
+      await page
+        .locator("body")
+        .evaluate((el) => el.style.getPropertyValue("--primary")),
+    ).toBe(presets[id].light.primary);
+  }
+  await mode.getByRole("radio", { name: "تیره", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-display-theme",
+    "dark",
+  );
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await save(page);
+  await page.reload();
+  await expect(page.locator("textarea.markdown-editor")).toHaveValue(source);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-display-theme",
+    "dark",
+  );
+  expect(
+    await page
+      .locator("body")
+      .evaluate((el) => el.style.getPropertyValue("--primary")),
+  ).toBe(presets.aurora.dark.primary);
+});
 
 test("live colors accept runtime CSS formats, cancel restores state, and palettes persist independently", async ({
   page,

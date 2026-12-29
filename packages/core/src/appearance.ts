@@ -2,13 +2,26 @@
 export type PaletteMode = "light" | "dark";
 export type AppearanceMode = PaletteMode | "system";
 export const appearanceKey = "parsiword-appearance-v1";
-export const presetIds = ["neutral", "navy", "paper", "purple"] as const;
+export const presetIds = [
+  "neutral",
+  "navy",
+  "paper",
+  "purple",
+  "turquoise",
+  "pomegranate",
+  "saffron",
+  "aurora",
+] as const;
 export type PresetId = (typeof presetIds)[number];
 export const presetNames: Record<PresetId, string> = {
   neutral: "خنثی",
   navy: "سرمه‌ای",
   paper: "کاغذی",
   purple: "بنفش ملایم",
+  turquoise: "فیروزه",
+  pomegranate: "انار",
+  saffron: "زعفران",
+  aurora: "شفق قطبی",
 };
 export const colorGroups = {
   environment: {
@@ -197,6 +210,57 @@ function family(
     "document-code-header": bg,
   };
 }
+// Keep the source, preview and code block in the same color family.
+function editorPalette(
+  mode: PaletteMode,
+  theme: {
+    page: string;
+    surface: string;
+    ink: string;
+    primary: string;
+    muted: string;
+    border: string;
+    inset: string;
+    heading: string;
+    warm: string;
+    emphasis: string;
+    string: string;
+  },
+): Palette {
+  const {
+    page,
+    surface,
+    ink,
+    primary,
+    muted,
+    border,
+    inset,
+    heading,
+    warm,
+    emphasis,
+    string,
+  } = theme;
+  return {
+    ...family(mode, page, surface, ink, primary, muted, border, inset),
+    "document-heading": heading,
+    "document-code-foreground": ink,
+    "document-inline-code": warm,
+    "source-syntax-heading": heading,
+    "source-syntax-code": warm,
+    "source-syntax-list": primary,
+    "markdown-strong": emphasis,
+    "markdown-emphasis": primary,
+    "markdown-math": heading,
+    "markdown-table": string,
+    "syntax-keyword": warm,
+    "syntax-literal": heading,
+    "syntax-string": string,
+    "syntax-comment": muted,
+    "syntax-title": emphasis,
+    "syntax-name": primary,
+    "syntax-type": emphasis,
+  };
+}
 export const presets: Record<PresetId, Record<PaletteMode, Palette>> = {
   neutral: { light, dark },
   navy: {
@@ -264,6 +328,118 @@ export const presets: Record<PresetId, Record<PaletteMode, Palette>> = {
       "#4f4164",
       "#231c30",
     ),
+  },
+  turquoise: {
+    light: editorPalette("light", {
+      page: "#e0f3f2",
+      surface: "#f8fffe",
+      ink: "#103941",
+      primary: "#006d72",
+      muted: "#42696f",
+      border: "#b4d9d7",
+      inset: "#e4f4f3",
+      heading: "#125587",
+      warm: "#934335",
+      emphasis: "#643f98",
+      string: "#12624d",
+    }),
+    dark: editorPalette("dark", {
+      page: "#071e26",
+      surface: "#0e2b34",
+      ink: "#d6f3f3",
+      primary: "#53e2d4",
+      muted: "#9fbec3",
+      border: "#2b505a",
+      inset: "#09232b",
+      heading: "#89caff",
+      warm: "#ffab81",
+      emphasis: "#d1afff",
+      string: "#95e5b3",
+    }),
+  },
+  pomegranate: {
+    light: editorPalette("light", {
+      page: "#fae9eb",
+      surface: "#fffafb",
+      ink: "#472336",
+      primary: "#a32349",
+      muted: "#78515e",
+      border: "#e8c6ce",
+      inset: "#f8ebee",
+      heading: "#85264a",
+      warm: "#9a451c",
+      emphasis: "#763582",
+      string: "#186456",
+    }),
+    dark: editorPalette("dark", {
+      page: "#25131e",
+      surface: "#321e2d",
+      ink: "#fce4ea",
+      primary: "#ff91aa",
+      muted: "#d5acba",
+      border: "#593649",
+      inset: "#291524",
+      heading: "#ffbbcb",
+      warm: "#ffba78",
+      emphasis: "#e0abff",
+      string: "#7ed7ba",
+    }),
+  },
+  saffron: {
+    light: editorPalette("light", {
+      page: "#fff0c8",
+      surface: "#fffdf5",
+      ink: "#3c301e",
+      primary: "#914900",
+      muted: "#6f5b39",
+      border: "#e8d09d",
+      inset: "#faf0d8",
+      heading: "#73400c",
+      warm: "#a3332e",
+      emphasis: "#36538a",
+      string: "#346329",
+    }),
+    dark: editorPalette("dark", {
+      page: "#1c1c1b",
+      surface: "#272625",
+      ink: "#fff0db",
+      primary: "#ffbe4a",
+      muted: "#c8bca7",
+      border: "#524b40",
+      inset: "#201f1d",
+      heading: "#ffd47a",
+      warm: "#ff937b",
+      emphasis: "#a4c9ff",
+      string: "#c6dd89",
+    }),
+  },
+  aurora: {
+    light: editorPalette("light", {
+      page: "#e7eaff",
+      surface: "#fbfbff",
+      ink: "#232550",
+      primary: "#5041bf",
+      muted: "#555f83",
+      border: "#c9cbee",
+      inset: "#ecedfa",
+      heading: "#39399c",
+      warm: "#a02d68",
+      emphasis: "#6940a8",
+      string: "#006659",
+    }),
+    dark: editorPalette("dark", {
+      page: "#111229",
+      surface: "#1b1d39",
+      ink: "#e9eaff",
+      primary: "#ac9aff",
+      muted: "#aeb3d6",
+      border: "#3a3f6b",
+      inset: "#14152e",
+      heading: "#89e9f3",
+      warm: "#ff96cb",
+      emphasis: "#c3acff",
+      string: "#6befc5",
+    }),
   },
 };
 export function defaultAppearance(
