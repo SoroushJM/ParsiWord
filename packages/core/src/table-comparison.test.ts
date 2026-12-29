@@ -1,3 +1,4 @@
+import { applyChange } from "./apply-change";
 import { describe, expect, it } from "vitest";
 import { parseRichMarkdown } from "./rich-editor-markdown";
 import { compareMarkdown, changeIndexAt } from "./markdown-diff";
@@ -18,6 +19,21 @@ function compare(before: string, after: string) {
   );
 }
 describe("Rendered Git table comparison", () => {
+  it("transfers table alignment and inserted rows without dropping the surrounding Markdown", () => {
+    const old = table("| first | سلام |\n| second | سلام |");
+    for (const text of [
+      old.replace("---", ":---:"),
+      old.replace("| second", "| middle | ۲ |\n| second"),
+      old + "\n| third | ۳ |",
+    ]) {
+      const a = "top\n\n" + old + "\n\ntail",
+        b = "top\n\n" + text + "\n\ntail";
+      const result = compare(a, b);
+      const [span] = result.groups;
+      expect(applyChange(a, b, span, "original")).toBe(b);
+      expect(applyChange(a, b, span, "modified")).toBe(a);
+    }
+  });
   it("isolates changed mixed-language words and preserves inline code", () => {
     const old = table(
       "| GET `file` | متن قبلی با `404` |\n| POST | unchanged |",

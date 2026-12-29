@@ -218,6 +218,7 @@ export const IntroControls = memo(function IntroControls({
 export const DocumentHeading = memo(function DocumentHeading({
   instanceId,
   hostControlled = false,
+  draftStatus,
   compact = false,
   direction,
   title,
@@ -234,6 +235,7 @@ export const DocumentHeading = memo(function DocumentHeading({
 }: {
   instanceId?: string;
   hostControlled?: boolean;
+  draftStatus?: string;
   compact?: boolean;
   direction: ExportSettings["direction"];
   title: string;
@@ -317,7 +319,7 @@ export const DocumentHeading = memo(function DocumentHeading({
                   placeholder={t("نام سند")}
                 />
                 <span className="text-muted-foreground text-xs">
-                  {t("پیش‌نویس شخصی")}
+                  {draftStatus ?? t("پیش‌نویس شخصی")}
                 </span>
               </Field>
             </FieldGroup>

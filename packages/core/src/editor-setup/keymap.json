@@ -1,0 +1,13 @@
+[
+  {
+    "context": "Editor && mode == full",
+    "bindings": {
+      "ctrl-alt-m": [
+        "task::Spawn",
+        {
+          "task_name": "ParsiWord"
+        }
+      ]
+    }
+  }
+]

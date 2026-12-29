@@ -24,6 +24,11 @@ export function isDocumentComparison(
     typeof value.other === "string" &&
     typeof value.staged === "boolean" &&
     (value.singleTab === undefined || typeof value.singleTab === "boolean") &&
+    (value.documents === undefined ||
+      (isRecord(value.documents) &&
+        typeof value.documents.original === "string" &&
+        typeof value.documents.modified === "string" &&
+        typeof value.documents.canApplyOriginal === "boolean")) &&
     (labels === undefined ||
       (isRecord(labels) &&
         typeof labels.original === "string" &&
@@ -114,6 +119,8 @@ export type ClientMessage =
         | "saveBytes"
         | "font"
         | "recover"
+        | "sample"
+        | "transfer"
         | "imageUri"
         | "imageBytes";
       args: Record<string, unknown>;
@@ -145,6 +152,25 @@ export function isClientMessage(value: unknown): value is ClientMessage {
   if (value.type !== "request" || !integer(value.id) || !isRecord(value.args))
     return false;
   const args = value.args;
+  if (value.method === "sample")
+    return (
+      typeof args.text === "string" &&
+      canApplyMarkdown("", args.text) &&
+      typeof args.name === "string" &&
+      args.name.length <= 256 &&
+      typeof args.compare === "boolean"
+    );
+  if (value.method === "transfer")
+    return (
+      typeof args.originalUri === "string" &&
+      args.originalUri.length > 0 &&
+      args.originalUri.length <= 8192 &&
+      (args.to === "original" || args.to === "modified") &&
+      typeof args.before === "string" &&
+      typeof args.other === "string" &&
+      typeof args.after === "string" &&
+      canApplyMarkdown(args.before, args.after)
+    );
   if (value.method === "command") return isHostCommand(args.name);
   if (value.method === "open") return true;
   if (value.method === "openLink")

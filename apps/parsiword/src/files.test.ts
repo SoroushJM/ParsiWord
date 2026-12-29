@@ -16,6 +16,7 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
   writeFile: api.write,
 }));
 import { openMarkdown, saveDocx } from "./files";
+import { workspaceFiles } from "./workspace-files";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,6 +40,30 @@ describe("native file operations across desktop and mobile", () => {
       );
     },
   );
+  it("retains the original scoped URI and writes UTF-8 bytes back to that document", async () => {
+    const path = "content://provider/document/419";
+    api.open.mockResolvedValue(path);
+    const file = (await workspaceFiles.pick())!;
+    expect(api.open).toHaveBeenCalledWith(
+      expect.objectContaining({ fileAccessMode: "scoped" }),
+    );
+    expect(file.path).toBe(path);
+    expect(
+      await workspaceFiles.same(file, {
+        name: file.name,
+        path: "content://other/document/419",
+      }),
+    ).toBe(false);
+    const text = "متن فارسی با React\r\n";
+    api.read.mockResolvedValue(text);
+    expect(await workspaceFiles.read(file)).toEqual(text);
+    expect(api.read).toHaveBeenCalledWith(path);
+    await workspaceFiles.write(file, text);
+    expect(api.write).toHaveBeenCalledWith(
+      path,
+      new TextEncoder().encode(text),
+    );
+  });
   it("does not write when the user cancels saving", async () => {
     api.save.mockResolvedValue(null);
     expect(await saveDocx(new Uint8Array([1, 2, 3]), "test.docx")).toBe(false);

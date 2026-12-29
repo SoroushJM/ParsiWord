@@ -1,6 +1,11 @@
 import * as vscode from "vscode";
 import * as assert from "node:assert/strict";
 import { expect, type Browser, type Frame } from "@playwright/test";
+import {
+  comparisonFrame,
+  assertRejectedTransfer,
+  type ComparisonChannel,
+} from "./compare";
 
 async function findFrame(browser: Browser): Promise<Frame> {
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -27,6 +32,7 @@ async function findFrame(browser: Browser): Promise<Frame> {
 export async function testSampleLibrary(
   browser: Browser,
   record: (text: string) => void,
+  channels: ComparisonChannel[],
 ) {
   await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   const uri = vscode.Uri.joinPath(
@@ -92,24 +98,74 @@ export async function testSampleLibrary(
     await dialog.getByRole("button", { name, exact: false }).first().click();
     await expect(dialog).not.toBeVisible();
   };
+  const copyText = "# جدول عریض روی گوشی";
   await choose("Wide table");
-  await expect.poll(() => document.getText()).toContain("# جدول عریض روی گوشی");
-  const first = document.getText();
-  await choose("Advanced mathematics");
-  await expect.poll(() => document.getText()).toContain("# فرمول‌های پیشرفته");
-  const second = document.getText();
-  await vscode.commands.executeCommand("undo");
-  await expect.poll(() => document.getText()).toBe(first);
+  await expect
+    .poll(() => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      return (
+        input instanceof vscode.TabInputCustom &&
+        input.viewType === "parsiword.markdown" &&
+        input.uri.scheme === "untitled"
+      );
+    })
+    .toBe(true);
+  const copy = vscode.workspace.textDocuments.find(
+    (d) => d.isUntitled && d.getText().includes(copyText),
+  );
+  assert.ok(copy);
+  const edit = new vscode.WorkspaceEdit();
+  edit.insert(copy.uri, new vscode.Position(0, 0), "Editable copy\n");
+  assert.ok(await vscode.workspace.applyEdit(edit));
+  assert.match(copy.getText(), /^Editable copy/);
+  assert.equal(document.getText(), original);
+  await vscode.commands.executeCommand(
+    "workbench.action.revertAndCloseActiveEditor",
+  );
+  await vscode.commands.executeCommand(
+    "vscode.openWith",
+    uri,
+    "parsiword.markdown",
+  );
+  frame = await findFrame(browser);
+  const review = await open();
+  await review
+    .getByRole("button", { name: /Compare with current.*Wide table/ })
+    .first()
+    .click();
+  await expect
+    .poll(() => vscode.window.tabGroups.activeTabGroup.activeTab?.label)
+    .toMatch(/Wide table/);
+  const comparison = await comparisonFrame(browser);
+  const sample = comparison.locator(
+    "[data-comparison-side=original] .markdown-editor",
+  );
+  await expect(sample).toHaveValue(/# جدول عریض روی گوشی/);
+  await expect(sample).toHaveAttribute("readonly", "");
+  await expect(comparison.getByLabel("Apply to first document")).toHaveCount(0);
+  const transfer = comparison.getByLabel("Apply to second document");
+  await expect(transfer).toBeEnabled();
+  const libraryDocument = vscode.workspace.textDocuments.find(
+    (doc) => doc.uri.scheme === "parsiword-sample",
+  );
+  assert.ok(libraryDocument);
+  await assertRejectedTransfer(channels, document, libraryDocument);
+  assert.equal(document.getText(), original);
+  await transfer.click();
+  await expect.poll(() => document.getText()).toContain(copyText);
   await vscode.commands.executeCommand("undo");
   await expect.poll(() => document.getText()).toBe(original);
-  await vscode.commands.executeCommand("redo");
-  await expect.poll(() => document.getText()).toBe(first);
-  await vscode.commands.executeCommand("redo");
-  await expect.poll(() => document.getText()).toBe(second);
-  record(
-    "Successive sample replacements are separate native VS Code Undo/Redo steps and restore exact original Markdown",
+  await expect(sample).toHaveValue(/# جدول عریض روی گوشی/);
+  await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  await vscode.commands.executeCommand(
+    "vscode.openWith",
+    uri,
+    "parsiword.markdown",
   );
-
+  frame = await findFrame(browser);
+  record(
+    "Open an editable untitled sample or compare a read-only original, transfer one change and undo it natively",
+  );
   let dialog = await open();
   await dialog
     .getByLabel("Personal sample name")

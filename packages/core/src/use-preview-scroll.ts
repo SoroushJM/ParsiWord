@@ -384,6 +384,7 @@ export function usePreviewScroll(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let pendingReflow = false;
     const update = (reflow = false) => {
+      if (!input.isConnected) return;
       routePageScroll();
       measure();
       const { markdown, previewMarkdown } = sources.current;
@@ -476,6 +477,7 @@ export function usePreviewScroll(
       });
     };
     const onWindowScroll = () => {
+      if (!input.isConnected) return;
       routePageScroll();
       if (
         viewport.current.width !== innerWidth ||
@@ -505,6 +507,7 @@ export function usePreviewScroll(
       if (!mobile) write("preview");
     };
     const onPreviewScroll = () => {
+      if (!panel.isConnected) return;
       if (mobile) return;
       if (routePageScroll()) return;
       if (measuredLayout.current !== layoutSize()) {

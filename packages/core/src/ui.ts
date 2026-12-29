@@ -1,4 +1,6 @@
 /** React editor surface. Hosts configure services separately through /host. */
+export type { WorkspaceFiles, Binding } from "./workspace-files";
+export { Workspace } from "./Workspace";
 export { default as EditorApp } from "./App";
 export { ComparisonWorkspace } from "./ComparisonWorkspace";
 export { LocaleProvider, translate } from "./locale";

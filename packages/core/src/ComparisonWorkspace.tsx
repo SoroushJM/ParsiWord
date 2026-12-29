@@ -1,6 +1,9 @@
+import { applyChange } from "./apply-change";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   Code2,
@@ -103,7 +106,8 @@ function InlineReview({
   settings,
 }: {
   model:
-    ReturnType<typeof sourceReview> | ReturnType<typeof renderedComparison>;
+    | ReturnType<typeof sourceReview>
+    | ReturnType<typeof renderedComparison>;
   current: number;
   view: View;
   host: EditorHost;
@@ -217,7 +221,11 @@ export function ComparisonWorkspace({
     host.initial!.settings,
   );
   const [view, setView] = useState<View>("source");
-  const [layout, setLayout] = useState<Layout>("side-by-side");
+  const [layout, setLayout] = useState<Layout>(() =>
+    host.kind !== "vscode" && matchMedia("(max-width: 899px)").matches
+      ? "inline"
+      : "side-by-side",
+  );
   const [editing, setEditing] = useState(false);
   const [selectedChange, setSelectedChange] = useState<ChangePosition | null>(
     null,
@@ -446,6 +454,22 @@ export function ComparisonWorkspace({
       revealChange(next);
     } else host.navigateComparison?.(next);
   };
+  const apply = (side: Side) => {
+    if (!changes[index] || after !== markdown.replace(/\r\n?/g, "\n")) return;
+    // Structural column changes affect non-contiguous source ranges. Surface
+    // the precise Markdown changes rather than overwriting unrelated cells.
+    if (changes[index].tablePart === "columns") {
+      setView("source");
+      return;
+    }
+    const value = applyChange(comparison.other, markdown, changes[index], side);
+    if (side === "original") {
+      host.applyOriginal?.(comparison.other, value, markdown);
+    } else if (!host.readOnly) {
+      focus("modified");
+      host.applyModified?.(markdown, value, comparison.other);
+    }
+  };
   const switchView = (next: string) => {
     if (next === "source" || next === "rendered") setView(next);
   };
@@ -514,6 +538,7 @@ export function ComparisonWorkspace({
           </Button>
           <span
             className="min-w-12 text-center"
+            dir="ltr"
             data-comparison-position=""
             aria-live="polite"
           >
@@ -529,7 +554,57 @@ export function ComparisonWorkspace({
             <ArrowDown />
           </Button>
         </nav>
-        <span className="comparison-counts flex items-center gap-1">
+        {host.applyModified && (
+          <div dir="ltr" className="flex items-center gap-1">
+            {changes[index]?.tablePart === "columns" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setView("source")}
+              >
+                {fa ? "اعمال ستون‌ها در منبع" : "Review columns in source"}
+              </Button>
+            ) : (
+              <>
+                {comparison.documents?.canApplyOriginal && (
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label={
+                      fa ? "اعمال تغییر در سند اول" : "Apply to first document"
+                    }
+                    title={comparison.documents.original}
+                    disabled={
+                      !count ||
+                      (tablePreview && !reviewing && settled !== markdown)
+                    }
+                    onClick={() => apply("original")}
+                  >
+                    <ArrowLeft />
+                  </Button>
+                )}
+                {!host.readOnly && (
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label={
+                      fa ? "اعمال تغییر در سند دوم" : "Apply to second document"
+                    }
+                    title={comparison.documents?.modified}
+                    disabled={
+                      !count ||
+                      (tablePreview && !reviewing && settled !== markdown)
+                    }
+                    onClick={() => apply("modified")}
+                  >
+                    <ArrowRight />
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        <span dir="ltr" className="comparison-counts flex items-center gap-1">
           <span className="px-1 py-0.5" data-diff="delete">
             −{number(sides.original.count)}
           </span>
@@ -567,7 +642,7 @@ export function ComparisonWorkspace({
         >
           Redo
         </Button>
-        {host.kind === "vscode" && (
+        {host.kind === "vscode" && !comparison.documents && (
           <Button
             variant="outline"
             aria-label={
@@ -636,7 +711,15 @@ export function ComparisonWorkspace({
                 onPointerDownCapture={() => focus(side)}
               >
                 <div className="comparison-revision">
-                  {comparison.revisionLabels ? (
+                  {comparison.documents ? (
+                    <>
+                      <bdi>{comparison.documents[side]}</bdi>
+                      {((side === "original" &&
+                        !comparison.documents.canApplyOriginal) ||
+                        (side === "modified" && host.readOnly)) &&
+                        (fa ? " · فقط خواندنی" : " · Read only")}
+                    </>
+                  ) : comparison.revisionLabels ? (
                     <>
                       <bdi>{comparison.revisionLabels[side]}</bdi>
                       {fa ? " · فقط خواندنی" : " · Read only"}

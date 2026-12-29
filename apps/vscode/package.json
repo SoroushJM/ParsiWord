@@ -148,6 +148,15 @@
       {
         "command": "parsiword.findPrevious",
         "title": "ParsiWord: Find Previous"
+      },
+      {
+        "command": "parsiword.selectCompare",
+        "title": "ParsiWord: Select for Compare"
+      },
+      {
+        "command": "parsiword.compareSelected",
+        "title": "ParsiWord: Compare with Selected",
+        "enablement": "parsiword.selectedCompare"
       }
     ],
     "keybindings": [
@@ -181,6 +190,16 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "parsiword.selectCompare",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "parsiword.compareSelected",
+          "when": "resourceLangId == markdown && parsiword.selectedCompare"
+        }
+      ],
       "editor/title": [
         {
           "command": "parsiword.source",
@@ -202,6 +221,30 @@
         {
           "command": "parsiword.stagedDiff",
           "when": "resourceLangId == markdown"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "parsiword.selectCompare",
+          "when": "resourceLangId == markdown",
+          "group": "parsiword@0"
+        },
+        {
+          "command": "parsiword.compareSelected",
+          "when": "resourceLangId == markdown",
+          "group": "parsiword@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "parsiword.selectCompare",
+          "when": "resourceLangId == markdown",
+          "group": "parsiword@0"
+        },
+        {
+          "command": "parsiword.compareSelected",
+          "when": "resourceLangId == markdown",
+          "group": "parsiword@1"
         }
       ]
     },

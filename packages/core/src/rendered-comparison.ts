@@ -31,8 +31,12 @@ function append(
   spans: ChangeSpan[],
   base: ChangePosition,
 ) {
-  for (const { start, end } of spans)
-    target.push({ start: shift(start, base), end: shift(end, base) });
+  for (const span of spans)
+    target.push({
+      ...span,
+      start: shift(span.start, base),
+      end: shift(span.end, base),
+    });
 }
 
 // Matched tables have their own row-level review. Keep line-based navigation

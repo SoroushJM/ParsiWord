@@ -129,8 +129,29 @@ window.addEventListener("message", (event) => {
       (pending) => api.postMessage({ type: "pending", pending }),
       (edit) => api.postMessage({ type: "draft", edit }),
     );
+    const transfer =
+      (to: "original" | "modified") =>
+      (before: string, after: string, other: string) => {
+        // The same native comparison tab can be reused with a new original
+        // while edits are draining, even when both originals have equal text.
+        const originalUri = comparison?.originalUri;
+        void sync
+          .drain()
+          .then(() =>
+            request("transfer", { to, before, after, other, originalUri }),
+          )
+          .catch(showError);
+      };
     const host: EditorHost = {
       kind: "vscode",
+      openSample: (name, text, compare) => {
+        void sync
+          .drain()
+          .then(() => request("sample", { name, text, compare }))
+          .catch(showError);
+      },
+      applyModified: transfer("modified"),
+      applyOriginal: transfer("original"),
       version: message.version,
       locale: message.locale,
       readOnly: message.readOnly,

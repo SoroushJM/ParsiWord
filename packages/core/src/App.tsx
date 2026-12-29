@@ -27,7 +27,7 @@ import { DocumentSession, type MutationOrigin } from "./document-session";
 import { MAX_MARKDOWN_LENGTH } from "./document-limits";
 import { Button } from "@/components/ui/button";
 import { AiPromptButton } from "./AiPromptButton";
-import { replaceMarkdown } from "./replace-markdown";
+
 import { EditablePreview } from "./EditablePreview";
 import { LocalImageBaseControl, useLocalImageBase } from "./LocalImageBase";
 import { MarkdownSourceEditor } from "./MarkdownSourceEditor";
@@ -126,7 +126,7 @@ function App({
   const [changeIndex, setChangeIndex] = useState(0);
   const [search, setSearch] = useState<SearchRequest | null>(null);
   const [richEditor, setRichEditor] = useState<Editor | null>(null);
-  const [retainHistory, setRetainHistory] = useState(false);
+
   const readOnly = !!platform.readOnly;
   const diff = useMemo(
     () =>
@@ -165,7 +165,7 @@ function App({
       }
       if (value !== previous) {
         setSaved(false);
-        platform.documentChanged?.(value);
+        platform.documentChanged?.(value, origin);
       }
       return true;
     },
@@ -436,7 +436,7 @@ function App({
   }, []);
 
   useEffect(() => {
-    if (platform.kind === "vscode") return;
+    if (platform.kind === "vscode" || platform.managedDraft) return;
     setSaved(false);
     const timer = setTimeout(() => {
       try {
@@ -586,6 +586,7 @@ function App({
   );
 
   const importFile = useCallback(async () => {
+    if (platform.chooseDocument) return platform.chooseDocument();
     if (platform.kind === "web") {
       input.current?.click();
       return;
@@ -619,6 +620,7 @@ function App({
   );
   const onSettings = useCallback(() => setSheet("settings"), []);
   const onNew = useCallback(() => {
+    if (platform.newDocument) return platform.newDocument();
     if (platform.kind === "vscode") {
       platform.command?.("new");
       return;
@@ -647,7 +649,8 @@ function App({
   const documentHeading = (
     <DocumentHeading
       instanceId={instanceId}
-      hostControlled={platform.kind === "vscode"}
+      draftStatus={platform.draftStatus?.()}
+      hostControlled={embedded || platform.kind === "vscode"}
       compact={embedded}
       direction={settings.direction}
       onDirectionChange={onDirectionChange}
@@ -664,37 +667,19 @@ function App({
     />
   );
   const wordCount = markdown.trim() ? markdown.trim().split(/\s+/u).length : 0;
-  const sampleLibrary = SampleLibraryLauncher && (
+  const sampleLibrary = !embedded && SampleLibraryLauncher && (
     <Suspense fallback={null}>
       <SampleLibraryLauncher
         current={() => session.getSnapshot().markdown}
         readOnly={readOnly}
-        load={(next) => {
-          if (
-            !richEditor ||
-            !richSource.current ||
-            session.getSnapshot().composing
-          )
+        compare={
+          platform.openSample &&
+          ((name, next) => platform.openSample!(name, next, true))
+        }
+        load={(next, name) => {
+          if (!platform.openSample || session.getSnapshot().composing)
             return false;
-          if (
-            !replaceMarkdown(
-              richEditor,
-              richSource.current,
-              session.getSnapshot().markdown,
-              next,
-            )
-          )
-            return false;
-          if (platform.kind !== "vscode") setRetainHistory(true);
-          setInactiveSource(next);
-          setPreviewMarkdown(next);
-          selectEditingView(viewMode === "source" ? "edit" : "preview");
-          requestAnimationFrame(() => {
-            if (viewMode === "source") {
-              editor.current?.focus();
-              editor.current?.setSelectionRange(0, 0);
-            } else richEditor.commands.focus("start");
-          });
+          platform.openSample(name, next, false);
           return true;
         }}
       />
@@ -726,29 +711,9 @@ function App({
         const documentInput = (event.target as HTMLElement).closest(
           ".markdown-editor, .rich-document",
         );
-        if (platform.kind !== "vscode") {
-          if (
-            retainHistory &&
-            documentInput &&
-            !readOnly &&
-            (command === "undo" || command === "redo") &&
-            richEditor &&
-            richSource.current
-          ) {
-            event.preventDefault();
-            event.stopPropagation();
-            const current = session.getSnapshot().markdown;
-            replaceMarkdown(
-              richEditor,
-              richSource.current,
-              richSource.current.snapshot(richEditor.state.doc).text,
-              current,
-              true,
-            );
-            richEditor.commands[command]();
-          }
+        if (platform.kind !== "vscode" && !platform.managedDraft) return;
+        if (command === "save" && event.shiftKey && platform.managedDraft)
           return;
-        }
         if (
           (command === "undo" || command === "redo") &&
           !documentInput &&
@@ -854,7 +819,7 @@ function App({
             {controlsTarget
               ? createPortal(documentHeading, controlsTarget)
               : documentHeading}
-            {platform.kind === "web" && (
+            {!embedded && platform.kind === "web" && (
               <LocalImageBaseControl model={localImages} />
             )}
 
@@ -948,7 +913,6 @@ function App({
                     >
                       {!oversized && (
                         <EditablePreview
-                          retainExternalHistory={retainHistory}
                           markdown={previewMarkdown}
                           direction={settings.direction}
                           fontFamily={settings.fontFamily}
@@ -981,7 +945,9 @@ function App({
               </span>
               {platform.kind === "vscode" && sampleLibrary}
               <Badge variant={storageError ? "destructive" : "secondary"}>
-                {storageError ? (
+                {platform.draftStatus ? (
+                  platform.draftStatus()
+                ) : storageError ? (
                   t("ذخیرهٔ خودکار در دسترس نیست")
                 ) : saved ? (
                   <>
@@ -1056,7 +1022,14 @@ function App({
               });
             } else {
               const text = await file.text();
-              if (setMarkdown(text, "import")) {
+              if (text.length > MAX_MARKDOWN_LENGTH)
+                setNotice({
+                  text: t("حجم فایل برای این نسخه بیش از حد بزرگ است."),
+                  error: true,
+                });
+              else if (platform.importDocument)
+                platform.importDocument(file.name, text);
+              else if (setMarkdown(text, "import")) {
                 setPrevious(markdown);
                 update("title", file.name.replace(/\.(md|markdown|txt)$/i, ""));
               }

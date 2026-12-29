@@ -3,6 +3,7 @@ import type { JSONContent } from "@tiptap/core";
 import { patchRichBlock } from "./rich-source";
 import { RichSourceDocument, replaceRichSourceState } from "./rich-source";
 import { markdownParser } from "./markdown";
+import { MAX_MARKDOWN_LENGTH } from "./document-limits";
 import { Schema } from "@tiptap/pm/model";
 import { EditorState, Plugin } from "@tiptap/pm/state";
 import { history, undo, redo, closeHistory } from "@tiptap/pm/history";
@@ -627,15 +628,13 @@ describe("transaction source provenance", () => {
       parse.mockRestore();
     }
   });
-  it.each([200_000, 499_998])(
-    "accepts the first mapped PM edit in a %i-character paragraph without an argument-stack overflow",
-    (size) => {
-      const current = session("a".repeat(size));
-      expect(current.apply(current.state.tr.insertText("b", size))).toBe(
-        "a".repeat(size - 1) + "ba",
-      );
-    },
-  );
+  it("maps the first edit up to the Markdown limit without an argument-stack overflow", () => {
+    const size = MAX_MARKDOWN_LENGTH - 1;
+    const current = session("a".repeat(size));
+    expect(current.apply(current.state.tr.insertText("b", size))).toBe(
+      "a".repeat(size - 1) + "ba",
+    );
+  });
   it.each([
     {
       source: "a * b*",

@@ -8,6 +8,7 @@ import {
   type SyncEdit,
   type SyncPending,
 } from "./document-sync";
+import { sourceInput } from "./source-offsets";
 import { PendingDocument } from "./pending-document";
 describe("TextDocument bridge", () => {
   it.each([
@@ -20,6 +21,14 @@ describe("TextDocument bridge", () => {
     expect(applyChange(before, edit)).toBe(after);
     expect(minimalChange(after, after)).toBeNull();
     expect(edit.text.length).toBeLessThanOrEqual(after.length);
+  });
+  it("keeps unchanged mixed line endings while typing in the LF-only source control", () => {
+    const raw = "a\r\nمتن\r\nb\n";
+    const displayed = "a\nمتن\nb\n";
+    expect(sourceInput(raw, displayed, "a\nمتن\nنو\nb\n")).toBe(
+      "a\r\nمتن\r\nنو\r\nb\n",
+    );
+    expect(sourceInput(raw, displayed, "a\nb\n")).toBe("a\r\nb\n");
   });
   it("rebases disjoint source and preview edits in either order", () => {
     expect(rebaseText("one two three", "ONE two three", "one two THREE")).toBe(

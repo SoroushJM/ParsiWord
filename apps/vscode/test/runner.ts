@@ -16,6 +16,7 @@ import { testLinkedSelection } from "./linked-selection";
 import { testPreviewLinks } from "./preview-links";
 import { testAppearance } from "./appearance";
 import { testSampleLibrary } from "./sample-library";
+import { testCompare } from "./compare";
 
 const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -97,7 +98,8 @@ export async function run() {
               viewType,
               messages: [] as unknown[],
               dispatch: undefined as
-                ((message: unknown) => Promise<void>) | undefined,
+                | ((message: unknown) => Promise<void>)
+                | undefined,
             };
             channels.push(channel);
             const webview = panel.webview as {
@@ -142,8 +144,14 @@ export async function run() {
       `http://127.0.0.1:${process.env.PARSIWORD_TEST_CDP}`,
     );
     const pages = browser.contexts().flatMap((context) => context.pages());
-    if (process.env.PARSIWORD_TEST_FOCUS === "sample-library") {
-      await testSampleLibrary(browser, record);
+    if (
+      ["sample-library", "compare"].includes(
+        process.env.PARSIWORD_TEST_FOCUS ?? "",
+      )
+    ) {
+      if (process.env.PARSIWORD_TEST_FOCUS === "sample-library")
+        await testSampleLibrary(browser, record, channels);
+      await testCompare(browser, record, channels);
       await writeFile(
         join(artifact, "results.json"),
         JSON.stringify({ version: vscode.version, results }, null, 2),
@@ -453,7 +461,9 @@ export async function run() {
       "rich editing reaches TextDocument",
     );
     record("Editable rich preview writes back to the same Markdown file");
-    await frame.getByRole("button", { name: "ذخیرهٔ سند", exact: true }).click();
+    await frame
+      .getByRole("button", { name: "ذخیرهٔ سند", exact: true })
+      .click();
     await until(
       () => document.isDirty,
       (dirty) => !dirty,
@@ -485,7 +495,9 @@ export async function run() {
     const saveObserver = vscode.workspace.onDidSaveTextDocument((saved) => {
       if (saved === document) savedBurst = saved.getText();
     });
-    await frame.getByRole("button", { name: "ذخیرهٔ سند", exact: true }).click();
+    await frame
+      .getByRole("button", { name: "ذخیرهٔ سند", exact: true })
+      .click();
     await until(
       () => savedBurst,
       (text) => text !== undefined,
@@ -869,6 +881,8 @@ export async function run() {
     await testPreviewLinks(browser, record);
     await testGitDiff(browser, api, artifact, record);
     await testHistoryDiff(browser, api, artifact, record);
+    await testCompare(browser, record, channels);
+    await testSampleLibrary(browser, record, channels);
     imageExports = await testImageExports(browser, api, artifact, record);
     tikzExports = await testTikz(browser, api, artifact, record);
     xetexExports = await testXeTex(browser, artifact, record);

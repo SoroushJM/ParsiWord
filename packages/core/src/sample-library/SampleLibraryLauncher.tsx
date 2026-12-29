@@ -6,7 +6,8 @@ import { useLocale } from "../locale";
 const LibraryDialog = lazy(() => import("./SampleLibrary"));
 export type SampleLibraryProps = {
   current: () => string;
-  load: (markdown: string) => boolean;
+  load: (markdown: string, name: string) => boolean;
+  compare?: (name: string, markdown: string) => void;
   readOnly: boolean;
 };
 

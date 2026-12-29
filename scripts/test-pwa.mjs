@@ -70,6 +70,29 @@ try {
   assert.equal(installed.script, `${base}sw.js`);
   assert.equal(installed.manifest.start_url, "./");
   assert.ok(installed.cachesReady);
+  const cdp = await context.newCDPSession(page);
+  async function checkFileLaunch() {
+    const report = await cdp.send("Page.getAppManifest");
+    assert.deepEqual(
+      report.errors.filter(
+        (e) =>
+          e.critical || /file_handler|launch_handler|action/i.test(e.message),
+      ),
+      [],
+    );
+    const manifest = JSON.parse(report.data);
+    assert.deepEqual(manifest.file_handlers[0].accept["text/markdown"], [
+      ".md",
+      ".markdown",
+    ]);
+    assert.equal(manifest.launch_handler.client_mode, "focus-existing");
+    assert.ok(
+      new URL(manifest.file_handlers[0].action, report.url).href.startsWith(
+        base,
+      ),
+    );
+  }
+  await checkFileLaunch();
   const optional = `${base}tikz/manifest.json`;
   await page.evaluate((url) => fetch(url), optional);
   await expect
@@ -113,8 +136,9 @@ try {
       ).lang,
   );
   assert.equal(english, "en");
+  await checkFileLaunch();
   console.log(
-    "PWA installed under /ParsiWord/; Persian and English reload offline with the saved draft.",
+    "PWA manifests checked under /ParsiWord/. Persian and English reload offline with the saved draft.",
   );
   await context.close();
 } finally {

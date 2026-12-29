@@ -54,7 +54,7 @@ test("imports markdown and allows empty draft without exporting", async ({
   await expect(
     page.getByRole("button", { name: /ذخیرهٔ فایل Word/ }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "متن قبلی" }).click();
+  await page.getByRole("tab", { name: "گزارش" }).click();
   await expect(page.getByRole("textbox", { name: "متن Markdown" })).toHaveValue(
     "# گزارش\n\nآزمایش (۱۲۳)",
   );
@@ -85,7 +85,7 @@ test("removes diagnostics and migrates legacy system-font/comparison drafts with
     markdown,
   );
   await expect(
-    page.getByRole("button", { name: /متن‌های نمونه|پرانتزها را امتحان/ }),
+    page.getByRole("button", { name: /پرانتزها را امتحان/ }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "تنظیمات خروجی" }).click();
   await expect(page.getByLabel("حالت مقایسه: فقط راست‌چین")).toHaveCount(0);

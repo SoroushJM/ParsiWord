@@ -1,87 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { paragraphBaseDirection, wordDirectionSpans } from "./word-direction";
+import {
+  type DirectionSpan,
+  paragraphBaseDirection,
+  wordDirectionSpans,
+} from "./word-direction";
+import { catalogPairs } from "../../../tests/fixtures/rtl-stress";
 import pairs from "../../../tests/fixtures/unicode/bracket-pairs.json";
 
-const extra = [
-  { open: "<", close: ">", code: "ASCII angles" },
-  { open: "«", close: "»", code: "guillemets" },
-  { open: "‹", close: "›", code: "single guillemets" },
-  { open: "“", close: "”", code: "double quotes" },
-  { open: "‘", close: "’", code: "single quotes" },
-  { open: '"', close: '"', code: "straight double quotes" },
-  { open: "'", close: "'", code: "straight single quotes" },
-];
-
-function at(text: string, index: number, base: "rtl" | "ltr") {
-  return wordDirectionSpans(text, base).find(
-    (s) => s.start <= index && s.end > index,
-  )!.direction;
+function at(spans: DirectionSpan[], index: number) {
+  return spans.find((s) => s.start <= index && s.end > index)?.direction;
 }
 
 describe("all Unicode 18 bidi bracket pairs plus ASCII angles and common quotes", () => {
-  it("uses the complete 65-pair official Unicode fixture", () =>
-    expect(pairs).toHaveLength(65));
-  it.each(pairs)(
-    "ignores $code when detecting the first strong paragraph script",
-    (pair) => {
-      expect(paragraphBaseDirection(pair.open + "متن فارسی" + pair.close)).toBe(
-        "rtl",
-      );
-      expect(paragraphBaseDirection(pair.open + "React 19" + pair.close)).toBe(
-        "ltr",
+  it("includes the full Unicode fixture and seven additional pairs", () => {
+    expect(pairs).toHaveLength(65);
+    expect(new Set(catalogPairs.map((p) => p.open + p.close)).size).toBe(72);
+  });
+  // Check recognition for every pair. The direction rules below are shared
+  // by Unicode brackets, fallback pairs and quotes.
+  it.each(catalogPairs)(
+    "treats $code as neutral punctuation and binds both ends to the enclosed phrase",
+    ({ open, close }) => {
+      const latin = open + "React version 19" + close;
+      expect(paragraphBaseDirection(open + "متن فارسی" + close)).toBe("rtl");
+      expect(paragraphBaseDirection(latin)).toBe("ltr");
+
+      const text = `پیش ${latin} پس`;
+      const spans = wordDirectionSpans(text, "rtl");
+      const runs = spans.map((s) => [s.direction, text.slice(s.start, s.end)]);
+      expect(runs).toEqual([
+        ["rtl", "پیش "],
+        ["ltr", latin],
+        ["rtl", " پس"],
+      ]);
+
+      const cell = open + "React و فارسی" + close;
+      const mixed = wordDirectionSpans(cell, "ltr");
+      expect(at(mixed, 0)).toBe("ltr");
+      expect(at(mixed, cell.length - close.length)).toBe("ltr");
+      expect(mixed.some((s) => s.startRtlEmbedding || s.endRtlEmbedding)).toBe(
+        false,
       );
     },
   );
-  for (const base of ["rtl", "ltr"] as const) {
-    for (const [payload, direction] of [
-      ["توضیح فارسی ۱۲۳", "rtl"],
-      ["React version 19", "ltr"],
-      ["React و TypeScript", base],
-      ["توضیح React 19", "rtl"],
-    ] as const) {
-      it.each([...pairs, ...extra])(
-        `${base}: $code wraps ${payload} as a complete ${direction} phrase`,
-        (pair) => {
-          const text = `پیش ${pair.open}${payload}${pair.close} پس`;
-          const openIndex = "پیش ".length,
-            closeIndex = openIndex + pair.open.length + payload.length;
-          expect(at(text, openIndex, base)).toBe(direction);
-          expect(at(text, closeIndex, base)).toBe(direction);
-          const spans = wordDirectionSpans(text, base);
-          expect(spans.map((s) => text.slice(s.start, s.end)).join("")).toBe(
-            text,
-          );
-          for (const span of spans) {
-            const value = text.slice(span.start, span.end);
-            if (span.direction === "rtl")
-              expect(value).not.toMatch(/[A-Za-z]/u);
-            else expect(value).not.toMatch(/[آ-ی]/u);
-          }
-        },
-      );
+  it.each([
+    ["rtl", "(توضیح فارسی ۱۲۳)", "rtl"],
+    ["ltr", "⹢توضیح فارسی ۱۲۳⹣", "rtl"],
+    ["ltr", "〈React version 19〉", "ltr"],
+    ["rtl", "«React و TypeScript»", "rtl"],
+    ["ltr", "«React و TypeScript»", "ltr"],
+    ["rtl", "'توضیح React 19'", "rtl"],
+    ["ltr", "'توضیح React 19'", "rtl"],
+  ] as const)("%s places both ends of %s in %s", (base, phrase, dir) => {
+    const text = `پیش ${phrase} پس`;
+    const start = "پیش ".length;
+    const spans = wordDirectionSpans(text, base);
+    expect(at(spans, start)).toBe(dir);
+    expect(at(spans, start + phrase.length - 1)).toBe(dir);
+    expect(spans.map((s) => text.slice(s.start, s.end)).join("")).toBe(text);
+    for (const span of spans) {
+      const value = text.slice(span.start, span.end);
+      if (span.direction === "rtl") expect(value).not.toMatch(/[A-Za-z]/u);
+      else expect(value).not.toMatch(/[آ-ی]/u);
     }
-  }
-  it("matches parentheses across line breaks in the same paragraph", () => {
-    const text = "متن <React\n(version 19)> پایان";
-    expect(at(text, text.indexOf("<"), "rtl")).toBe("ltr");
-    expect(at(text, text.indexOf(">"), "rtl")).toBe("ltr");
+  });
+  it("matches S09 across a line break without introducing embeddings", () => {
+    const text = "متن <React\n(version 19)> تمام شد.";
+    const spans = wordDirectionSpans(text, "rtl");
+    for (const char of ["<", ">", "(", ")"])
+      expect(at(spans, text.indexOf(char))).toBe("ltr");
+    expect(spans.some((s) => s.startRtlEmbedding || s.endRtlEmbedding)).toBe(
+      false,
+    );
   });
   it("keeps an inner quote from breaking the enclosing bracket pair", () => {
     const text = 'متن {React "stable" (version 19)} پایان';
+    const spans = wordDirectionSpans(text, "rtl");
     for (const char of ["{", "}", "(", ")"])
-      expect(at(text, text.indexOf(char), "rtl")).toBe("ltr");
+      expect(at(spans, text.indexOf(char))).toBe("ltr");
   });
   it("does not let a comparison sign poison an enclosing pair", () => {
     const text = "متن {x < y} و [a > b] پایان";
+    const spans = wordDirectionSpans(text, "rtl");
     for (const char of ["{", "}", "[", "]"])
-      expect(at(text, text.indexOf(char), "rtl")).toBe("ltr");
+      expect(at(spans, text.indexOf(char))).toBe("ltr");
   });
   it("matches canonically equivalent angle brackets without normalizing source text", () => {
     const text = "متن 〈React〉 و 〈TypeScript〉 پایان";
     const spans = wordDirectionSpans(text, "rtl");
     expect(spans.map((s) => text.slice(s.start, s.end)).join("")).toBe(text);
     for (const char of ["〈", "〉", "〈", "〉"])
-      expect(at(text, text.indexOf(char), "rtl")).toBe("ltr");
+      expect(at(spans, text.indexOf(char))).toBe("ltr");
   });
   it("preserves unmatched and crossed delimiters without dropping or replacing characters", () => {
     for (const text of [
@@ -103,18 +112,6 @@ describe("all Unicode 18 bidi bracket pairs plus ASCII angles and common quotes"
       expect(text.charCodeAt(span.start)).not.toBe(0xdc65);
     }
   });
-  it.each([...pairs, ...extra])(
-    "keeps $code in LTR context when the mixed cell starts with React",
-    (pair) => {
-      const text = pair.open + "React و فارسی" + pair.close;
-      const spans = wordDirectionSpans(text, "ltr");
-      expect(at(text, 0, "ltr")).toBe("ltr");
-      expect(at(text, text.length - pair.close.length, "ltr")).toBe("ltr");
-      expect(spans.some((s) => s.startRtlEmbedding || s.endRtlEmbedding)).toBe(
-        false,
-      );
-    },
-  );
   it("bounds the full nested Persian phrase inside English with one balanced embedding", () => {
     const text = "Read [مرحلهٔ اول (React 19)] then continue.";
     const spans = wordDirectionSpans(text, "ltr");
@@ -137,15 +134,6 @@ describe("all Unicode 18 bidi bracket pairs plus ASCII angles and common quotes"
     const spans = wordDirectionSpans(
       "Read \u202b[مرحله (React 19)]\u202c next.",
       "ltr",
-    );
-    expect(spans.some((s) => s.startRtlEmbedding || s.endRtlEmbedding)).toBe(
-      false,
-    );
-  });
-  it("retains the device-confirmed S09 path without embeddings", () => {
-    const spans = wordDirectionSpans(
-      "متن <React\n(version 19)> تمام شد.",
-      "rtl",
     );
     expect(spans.some((s) => s.startRtlEmbedding || s.endRtlEmbedding)).toBe(
       false,

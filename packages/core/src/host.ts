@@ -16,12 +16,32 @@ export type HostCommand =
   | "new";
 export type DocumentViewMode = "combined" | "source" | "rendered";
 export type EditorAction =
-  "find" | "replace" | "goToLine" | "findNext" | "findPrevious";
+  | "find"
+  | "replace"
+  | "goToLine"
+  | "findNext"
+  | "findPrevious";
 export type { DocumentComparison } from "./markdown-diff";
 import type { DocumentComparison } from "./markdown-diff";
 
 /** Environment services. The shared workspace never imports a host SDK. */
 export interface EditorHost {
+  applyOriginal?: (
+    before: string,
+    after: string,
+    expectedModified: string,
+  ) => void;
+  applyModified?: (
+    before: string,
+    after: string,
+    expectedOriginal: string,
+  ) => void;
+  openSample?: (name: string, markdown: string, compare: boolean) => void;
+  newDocument?: () => void;
+  importDocument?: (name: string, markdown: string) => void;
+  chooseDocument?: () => Promise<void>;
+  managedDraft?: boolean;
+  draftStatus?: () => string;
   kind: "web" | "native" | "vscode";
   version: string;
   asset?: (path: string) => string;
@@ -48,7 +68,7 @@ export interface EditorHost {
     viewMode?: DocumentViewMode;
     recovery?: "oversize";
   };
-  documentChanged?: (markdown: string) => void;
+  documentChanged?: (markdown: string, origin?: string) => void;
   compositionChanged?: (composing: boolean) => void;
   subscribeDocument?: (
     listener: (snapshot: DocumentSnapshot) => void,

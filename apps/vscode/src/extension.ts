@@ -68,6 +68,32 @@ export function activate(context: vscode.ExtensionContext) {
   const applying = new Set<string>();
   const queues = new Map<string, Promise<void>>();
   const comparisonRequests = new Map<string, vscode.Uri>();
+  let selectedForComparison: vscode.Uri | undefined;
+  const sampleScheme = "parsiword-sample";
+  const samples = new Map<string, string>();
+  const selectForComparison = (uri?: vscode.Uri) => {
+    selectedForComparison = uri;
+    return vscode.commands.executeCommand(
+      "setContext",
+      "parsiword.selectedCompare",
+      !!uri,
+    );
+  };
+  context.subscriptions.push(
+    vscode.workspace.registerTextDocumentContentProvider(sampleScheme, {
+      provideTextDocumentContent(uri) {
+        return samples.get(uri.toString());
+      },
+    }),
+    vscode.workspace.onDidCloseTextDocument((doc) => {
+      if (doc.uri.scheme === sampleScheme) samples.delete(doc.uri.toString());
+      if (
+        doc.isUntitled &&
+        doc.uri.toString() === selectedForComparison?.toString()
+      )
+        void selectForComparison(undefined);
+    }),
+  );
   const promotingTabs = new Set<vscode.Tab>();
   const promotingComparisons = new Set<string>();
   const isComparisonTab = (tab: vscode.Tab) =>
@@ -293,14 +319,26 @@ export function activate(context: vscode.ExtensionContext) {
     readOnly({ uri: modified }) && !isStagedPair(original, modified)
       ? { original: shortRef(original), modified: shortRef(modified) }
       : undefined;
-  const comparisonTitle = (original: vscode.Uri, modified: vscode.Uri) =>
-    `${basename(modified.path)} (${
+  const documentLabels = (original: vscode.Uri, modified: vscode.Uri) => {
+    const name =
+      basename(original.path) === basename(modified.path)
+        ? (uri: vscode.Uri) => vscode.workspace.asRelativePath(uri, true)
+        : (uri: vscode.Uri) => basename(uri.path);
+    return { original: name(original), modified: name(modified) };
+  };
+  const comparisonTitle = (original: vscode.Uri, modified: vscode.Uri) => {
+    if (original.scheme !== "git") {
+      const labels = documentLabels(original, modified);
+      return labels.original + " ↔ " + labels.modified;
+    }
+    return `${basename(modified.path)} (${
       revisionLabels(original, modified)
         ? `${shortRef(original)} ↔ ${shortRef(modified)}`
         : isStagedPair(original, modified)
           ? "Staged Diff"
           : "Working Tree Diff"
     })`;
+  };
   const legacyPair = (
     panes: Session[],
     tab: vscode.Tab,
@@ -379,6 +417,11 @@ export function activate(context: vscode.ExtensionContext) {
     try {
       const originalDocument =
         await vscode.workspace.openTextDocument(original);
+      if (!readOnly(originalDocument)) {
+        await preserveAll(originalDocument);
+        if (originalDocument.getText().length > MAX_MARKDOWN_LENGTH)
+          throw new ParsiWordError("FILE_TOO_LARGE");
+      }
       comparisonRequests.set(modified.toString(), original);
       await context.workspaceState.update(
         `comparison:${modified.toString()}`,
@@ -429,6 +472,15 @@ export function activate(context: vscode.ExtensionContext) {
           staged: readOnly(session.document),
           singleTab: true,
           originalUri: session.original.uri.toString(),
+          documents:
+            session.original.uri.scheme !== "git"
+              ? {
+                  ...documentLabels(session.original.uri, session.document.uri),
+                  canApplyOriginal:
+                    !readOnly(session.original) &&
+                    session.original !== session.document,
+                }
+              : undefined,
           revisionLabels: revisionLabels(
             session.original.uri,
             session.document.uri,
@@ -504,6 +556,7 @@ export function activate(context: vscode.ExtensionContext) {
     return task;
   };
   const applyText = async (document: vscode.TextDocument, next: string) => {
+    if (readOnly(document)) throw new ParsiWordError("INVALID_HOST_REQUEST");
     if (
       !canApplyMarkdown(document.getText(), next) &&
       next !== document.getText()
@@ -578,6 +631,30 @@ export function activate(context: vscode.ExtensionContext) {
         viewType,
       );
     }
+  };
+  // VS Code routes native Undo to the document that owns the active tab.
+  // Reuse the first document's existing editor (including a native text tab).
+  const revealOriginal = async (document: vscode.TextDocument) => {
+    for (const session of sessions)
+      if (session.document === document && !session.original) {
+        session.panel.reveal(session.panel.viewColumn, false);
+        return;
+      }
+    for (const group of vscode.window.tabGroups.all)
+      if (
+        group.tabs.some(
+          ({ input }) =>
+            input instanceof vscode.TabInputText &&
+            input.uri.toString() === document.uri.toString(),
+        )
+      ) {
+        await vscode.window.showTextDocument(document, {
+          viewColumn: group.viewColumn,
+          preview: false,
+        });
+        return;
+      }
+    await open(document.uri);
   };
   const chooseMarkdownEditor = async () => {
     const fa =
@@ -1054,7 +1131,80 @@ export function activate(context: vscode.ExtensionContext) {
           try {
             let result: unknown;
             const args = message.args ?? {};
-            if (message.method === "command")
+            if (message.method === "sample") {
+              const text = String(args.text);
+              if (args.compare) {
+                const original = vscode.Uri.from({
+                  scheme: sampleScheme,
+                  path:
+                    "/" +
+                    randomBytes(12).toString("hex") +
+                    "/" +
+                    String(args.name).replace(/[\\/]/g, "_") +
+                    ".md",
+                });
+                samples.set(original.toString(), text);
+                try {
+                  await openComparison(
+                    original,
+                    document.uri,
+                    panel.viewColumn,
+                  );
+                } catch (error) {
+                  samples.delete(original.toString());
+                  throw error;
+                }
+              } else {
+                const copy = await vscode.workspace.openTextDocument({
+                  language: "markdown",
+                  content: text,
+                });
+                await vscode.commands.executeCommand(
+                  "vscode.openWith",
+                  copy.uri,
+                  viewType,
+                  { preview: false },
+                );
+              }
+            } else if (message.method === "transfer") {
+              // VS Code can evict a clean model after its ordinary tab
+              // closes. Reopen it before validating the displayed text.
+              if (
+                session.original?.isClosed &&
+                session.original.uri.scheme === "file"
+              )
+                await vscode.workspace.openTextDocument(session.original.uri);
+              const original = session.original;
+              if (
+                !original ||
+                !isComparison ||
+                args.originalUri !== original.uri.toString()
+              )
+                throw new ParsiWordError("INVALID_HOST_REQUEST");
+              const target = args.to === "original" ? original : document;
+              const other = target === original ? document : original;
+              if (readOnly(target) || target === other)
+                throw new ParsiWordError("INVALID_HOST_REQUEST");
+              await preserveAll(target);
+              await preserveAll(other);
+              await enqueue(target, async () => {
+                if (
+                  disposed ||
+                  requestClient !== session.client ||
+                  original !== session.original ||
+                  target.isClosed ||
+                  snapshot(target).text !== args.before ||
+                  snapshot(other).text !== args.other
+                )
+                  throw new ParsiWordError("DOCUMENT_CONFLICT");
+                await applyText(
+                  target,
+                  String(args.after).replace(/\r?\n/g, lineEnding(target)),
+                );
+                publish(target);
+              });
+              if (target === original) await revealOriginal(target);
+            } else if (message.method === "command")
               await command(String(args.name), document, panel);
             else if (message.method === "openLink") {
               const href = String(args.href);
@@ -1250,6 +1400,33 @@ export function activate(context: vscode.ExtensionContext) {
       if (!applying.has(event.document.uri.toString())) publish(event.document);
     }),
     vscode.workspace.onDidSaveTextDocument((document) => publish(document)),
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      if (document.uri.scheme !== "file") return;
+      for (const session of sessions)
+        if (session.original?.uri.toString() === document.uri.toString()) {
+          session.original = document;
+          scheduleComparisons();
+        }
+    }),
+    vscode.commands.registerCommand(
+      "parsiword.selectCompare",
+      (uri?: vscode.Uri) => selectForComparison(current(uri)),
+    ),
+    vscode.commands.registerCommand(
+      "parsiword.compareSelected",
+      async (uri?: vscode.Uri) => {
+        const modified = current(uri),
+          original = selectedForComparison;
+        if (
+          !original ||
+          !modified ||
+          modified.toString() === original.toString()
+        )
+          return;
+        await preserveAll(await vscode.workspace.openTextDocument(modified));
+        await openComparison(original, modified);
+      },
+    ),
     vscode.commands.registerCommand("parsiword.open", open),
     vscode.commands.registerCommand(
       "parsiword.chooseMarkdownEditor",

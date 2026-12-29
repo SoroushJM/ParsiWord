@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, GitCompare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,7 @@ import "./sample-library.css";
 export default function SampleLibrary({
   current,
   load,
+  compare,
   readOnly,
   onClose,
 }: SampleLibraryProps & { onClose: (restoreFocus?: boolean) => void }) {
@@ -58,7 +59,7 @@ export default function SampleLibrary({
     }
   };
   const choose = (sample: Sample) => {
-    if (load(sample.markdown)) onClose(false);
+    if (load(sample.markdown, sample.name)) onClose(false);
     else
       setError(
         fa
@@ -86,6 +87,24 @@ export default function SampleLibrary({
             >
               <span className="truncate">{sample.name}</span>
             </Button>
+            {compare && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={
+                  (fa ? "مقایسه با سند جاری" : "Compare with current") +
+                  " · " +
+                  sample.name
+                }
+                title={fa ? "مقایسه با سند جاری" : "Compare with current"}
+                onClick={() => {
+                  compare(sample.name, sample.markdown);
+                  onClose(false);
+                }}
+              >
+                <GitCompare />
+              </Button>
+            )}
             {own && (
               <Button
                 type="button"
@@ -124,8 +143,8 @@ export default function SampleLibrary({
           <DialogTitle>{fa ? "متن‌های نمونه" : "Sample documents"}</DialogTitle>
           <DialogDescription>
             {fa
-              ? "انتخاب نمونه، متن سند فعلی را جایگزین می‌کند. با یک واگرد می‌توانی برگردی."
-              : "Choosing a sample replaces this document. Undo once to return."}
+              ? "نمونه را در زبانه‌ای تازه باز کن یا با سند جاری مقایسه کن."
+              : "Open a copy in a new tab or compare it with this document."}
           </DialogDescription>
         </DialogHeader>
         <FieldGroup className="gap-3">

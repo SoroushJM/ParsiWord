@@ -51,7 +51,6 @@ describe("Word phrase context, independent from Markdown styling", () => {
     "https://example.com/docs?q=React#v19",
     "user@example.com",
     "C:\\src\\index.ts",
-    "«Hello, world!»",
     "'don't'",
     "[React (version 19)]",
     "مرحله (توضیح (React 19))",
@@ -86,9 +85,14 @@ describe("Word phrase context, independent from Markdown styling", () => {
   it.each(["C++", "Hello!", "«Hello, world!»", "fn(12);"])(
     "anchors boundary punctuation in %s",
     (value) => {
-      expect(
-        groups(`متن ${value} پایان`).find((s) => s.text === value)?.marks,
-      ).toBe(true);
+      const text = `متن ${value} پایان`;
+      const output = groups(text);
+      expect(output.map((s) => s.text).join("")).toBe(text);
+      expect(output.find((s) => s.text === value)).toEqual({
+        text: value,
+        dir: "ltr",
+        marks: true,
+      });
     },
   );
   it("does not add marks to plain numbers, ordinary English, or existing explicit marks", () => {

@@ -11,22 +11,7 @@ import { sourceRanges } from "./editor-search";
 import type { SourcePosition } from "./rich-editor-markdown";
 import "./linked-selection.css";
 
-// Native textarea offsets use LF; Markdown provenance retains the original EOL.
-export function canonicalOffset(text: string, offset: number) {
-  if (!text.includes("\r")) return offset;
-  let native = 0,
-    at = 0;
-  while (at < text.length && native < offset) {
-    at += text[at] === "\r" && text[at + 1] === "\n" ? 2 : 1;
-    native++;
-  }
-  return at;
-}
-export function textareaOffset(text: string, offset: number) {
-  return text.includes("\r")
-    ? text.slice(0, offset).replace(/\r\n?/g, "\n").length
-    : offset;
-}
+import { canonicalOffset, textareaOffset } from "./source-offsets";
 
 /** Paint the peer selection without moving focus, native ranges or history. */
 export function useLinkedSelection(

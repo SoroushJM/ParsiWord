@@ -11,6 +11,37 @@ import { normalizeSettings } from "./document-validation";
 import { PendingDocument } from "./pending-document";
 
 describe("runtime host protocol", () => {
+  it("binds comparison transfers to an original and validates independent sample requests", () => {
+    const request = { type: "request", id: 2, method: "transfer" };
+    const args = {
+      originalUri: "file:///a.md",
+      before: "a",
+      after: "b",
+      other: "b",
+      to: "modified",
+    };
+    expect(isClientMessage({ ...request, args })).toBe(true);
+    for (const invalid of [
+      { originalUri: undefined },
+      { to: "both" },
+      { after: "a".repeat(MAX_MARKDOWN_LENGTH + 1) },
+    ]) {
+      expect(
+        isClientMessage({ ...request, args: { ...args, ...invalid } }),
+      ).toBe(false);
+    }
+    const sample = { name: "نمونه", compare: true, text: "## سلام" };
+    expect(
+      isClientMessage({ ...request, method: "sample", args: sample }),
+    ).toBe(true);
+    expect(
+      isClientMessage({
+        ...request,
+        method: "sample",
+        args: { ...sample, compare: 1 },
+      }),
+    ).toBe(false);
+  });
   it("accepts bounded preview links without exposing command or script URLs", () => {
     const request = { type: "request", id: 1, method: "openLink" };
     for (const href of [

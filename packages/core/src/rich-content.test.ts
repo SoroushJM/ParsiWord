@@ -13,21 +13,26 @@ async function document(markdown: string) {
   return { xml, doc: new DOMParser().parseFromString(xml, "application/xml") };
 }
 describe("editable Word equations", () => {
-  it.each([
-    ["\\frac{a}{b}", "m:f"],
-    ["\\sqrt{x}", "m:rad"],
-    ["x^2", "m:sSup"],
-    ["x_i", "m:sSub"],
-    ["\\sum_{i=0}^{n}i", "m:nary"],
-    ["\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}", "m:m"],
-  ])("preserves native equation structure for %s", async (source, tag) => {
-    const { xml, doc } = await document(`$$\n${source}\n$$`);
-    expect(doc.getElementsByTagName("m:oMath")).toHaveLength(1);
-    expect(doc.getElementsByTagName(tag).length).toBeGreaterThan(0);
-    expect(xml).not.toContain("undefined");
-    expect(doc.getElementsByTagName("m:oMath")[0].parentNode?.nodeName).toBe(
-      "w:p",
+  it("preserves native structures and order across consecutive display equations", async () => {
+    const formulas = [
+      ["\\frac{a}{b}", "m:f"],
+      ["\\sqrt{x}", "m:rad"],
+      ["x^2", "m:sSup"],
+      ["x_i", "m:sSub"],
+      ["\\sum_{i=0}^{n}i", "m:nary"],
+      ["\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}", "m:m"],
+    ];
+    const { xml, doc } = await document(
+      formulas.map(([source]) => `$$\n${source}\n$$`).join("\n\n"),
     );
+    const equations = doc.getElementsByTagName("m:oMath");
+    expect(equations).toHaveLength(formulas.length);
+    for (const [index, [source, tag]] of formulas.entries()) {
+      const equation = equations[index];
+      expect(equation.parentNode?.nodeName, source).toBe("w:p");
+      expect(equation.getElementsByTagName(tag), source).not.toHaveLength(0);
+    }
+    expect(xml).not.toContain("undefined");
     expect(doc.getElementsByTagName("w:rtl")).toHaveLength(0);
   });
   it("attaches a structured integrand so a complete integral has no empty operand placeholder", async () => {

@@ -1,0 +1,15 @@
+[
+  {
+    "label": "ParsiWord",
+    "save": "current",
+    "reveal": "never",
+    "hide": "on_success",
+    "env": {
+      "PARSIWORD_FILE": "$ZED_FILE"
+    },
+    "shell": {
+      "program": "/bin/sh"
+    },
+    "command": "case \"$PARSIWORD_FILE\" in *.[mM][dD]|*.[mM][aA][rR][kK][dD][oO][wW][nN]) open \"$PARSIWORD_FILE\" ;; esac"
+  }
+]

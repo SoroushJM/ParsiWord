@@ -4,6 +4,7 @@ export type DocumentComparison = {
   other: string;
   staged: boolean;
   singleTab?: boolean;
+  documents?: { original: string; modified: string; canApplyOriginal: boolean };
   originalUri?: string;
   revisionLabels?: { original: string; modified: string };
 };
@@ -18,7 +19,14 @@ export type DiffSide = {
   count: number;
 };
 export type ChangePosition = { original: number; modified: number };
-export type ChangeSpan = { start: ChangePosition; end: ChangePosition };
+export type ChangeSpan = {
+  start: ChangePosition;
+  end: ChangePosition;
+  // Navigation stays on the first changed row. An appended line also owns
+  // the separator immediately before its source range.
+  leadingBreak?: "original" | "modified";
+  tablePart?: "header" | "row" | "columns";
+};
 
 /** A rendered group may cover several line changes, or start before
  * the first changed line. Match the first span reaching the selection. */
@@ -196,6 +204,11 @@ export function compareMarkdown(
     newAt += inserted.length;
     hunks.push({
       start,
+      ...(!removed.length && oldAt === oldLines.length && start.modified > 0
+        ? { leadingBreak: "modified" as const }
+        : !inserted.length && newAt === newLines.length && start.original > 0
+          ? { leadingBreak: "original" as const }
+          : {}),
       end: {
         original: oldOffsets[oldAt] ?? oldText.length,
         modified: newOffsets[newAt] ?? newText.length,

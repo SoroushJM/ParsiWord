@@ -18,7 +18,13 @@ Hold **Ctrl** (or **Command** on macOS) and click a preview link to follow it. W
 
 All views share one TextDocument, native saving/backups and Undo/Redo. Ctrl+S, Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in ParsiWord are routed to that document. A retained editor keeps its selection and scroll; reopening as a different editor type starts a new view position.
 
-To review with the built-in editor, choose **VS Code Diff** / **مقایسه در VS Code** in the ParsiWord comparison toolbar. It opens the exact two revisions currently being compared, including a staged comparison, in VS Code's native text diff. The Command Palette also offers **ParsiWord: Open Git Diff in VS Code (Working Tree)** and **ParsiWord: Open Git Diff in VS Code (Staged)**. This is a per-request option; ParsiWord remains the default Markdown editor and comparison.
+To compare two Markdown files without Git, right-click the first tab or Explorer entry and choose **ParsiWord: Select for Compare**. On the second file, choose **ParsiWord: Compare with Selected**. A separate tab shows both documents, including unsaved edits. Opening the comparison leaves the files unchanged.
+
+Use the previous and next change buttons to select a change. The arrows apply it to the first or second document. Each transfer creates one native Undo/Redo step in the destination. Applying to the first document brings its tab forward so Ctrl+Z works there. VS Code's **Files: Auto Save** setting continues to control saving.
+
+In **Sample documents**, selecting a sample opens an editable, untitled copy. Choose **Compare with current** to review the read-only sample beside your document. Only the arrow toward your document is available.
+
+To review Git revisions with the built-in editor, choose **VS Code Diff** / **مقایسه در VS Code** in the ParsiWord comparison toolbar. It opens the exact two revisions currently being compared, including a staged comparison, in VS Code's native text diff. The Command Palette also offers **ParsiWord: Open Git Diff in VS Code (Working Tree)** and **ParsiWord: Open Git Diff in VS Code (Staged)**. This is a per-request option. ParsiWord remains the default Markdown editor and comparison.
 
 Common keyboard shortcuts work inside ParsiWord's source and rendered editors (default Windows/Linux bindings):
 

@@ -1,3 +1,4 @@
+import { sourceInput } from "./source-offsets";
 import { useLocale } from "./locale";
 import {
   memo,
@@ -107,8 +108,7 @@ export const MarkdownSourceEditor = memo(function MarkdownSourceEditor({
     highlighter.current = new MarkdownSourceHighlighter();
   const [composing, setComposing] = useState(false);
   const [metricsReady, setMetricsReady] = useState(false);
-  // Textarea values use LF line endings. This affects only the decoration;
-  // the canonical draft is left untouched until the native input changes it.
+  // Native offsets and highlighting both use LF. Map changes back to the original source.
   const displayed = value.includes("\r")
     ? value.replace(/\r\n?/g, "\n")
     : value;
@@ -233,10 +233,12 @@ export const MarkdownSourceEditor = memo(function MarkdownSourceEditor({
         className="markdown-editor rounded-none"
         aria-label={t("متن Markdown")}
         dir={direction}
-        value={value}
+        value={displayed}
         readOnly={readOnly}
         onFocus={onFocus}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) =>
+          onChange(sourceInput(value, displayed, event.target.value))
+        }
         onCompositionStart={() => {
           if (surface.current) surface.current.dataset.highlighted = "false";
           setComposing(true);

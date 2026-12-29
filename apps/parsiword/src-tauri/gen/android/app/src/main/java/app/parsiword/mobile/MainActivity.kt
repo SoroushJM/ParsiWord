@@ -1,5 +1,6 @@
 package app.parsiword.mobile
 
+import android.content.Intent
 import android.os.Bundle
 import android.graphics.Color
 import android.view.View
@@ -10,6 +11,43 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  // The dialog plugin uses GET_CONTENT for imports. A Markdown workspace
+  // needs the original URI and the provider's write grant across launches.
+  private val documentRequests = mutableSetOf<Int>()
+
+  @Suppress("DEPRECATION")
+  override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+    val types = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES).orEmpty()
+    val textDocument = types.any { it == "text/plain" || it == "text/markdown" } ||
+      intent.type == "text/markdown" || intent.type == "text/plain"
+    if (textDocument && intent.hasCategory(Intent.CATEGORY_OPENABLE) &&
+        (intent.action == Intent.ACTION_GET_CONTENT || intent.action == Intent.ACTION_CREATE_DOCUMENT)) {
+      if (intent.action == Intent.ACTION_GET_CONTENT) intent.action = Intent.ACTION_OPEN_DOCUMENT
+      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or
+        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+      documentRequests.add(requestCode)
+    }
+    super.startActivityForResult(intent, requestCode, options)
+  }
+
+  @Suppress("DEPRECATION")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    if (documentRequests.remove(requestCode) && resultCode == RESULT_OK && data != null) {
+      val grants = data.flags and
+        (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+      data.data?.let { uri ->
+        if (grants != 0 && uri.scheme == "content") {
+          try {
+            contentResolver.takePersistableUriPermission(uri, grants)
+          } catch (_: SecurityException) {
+            // Some providers only offer a session grant. The draft is still recoverable.
+          }
+        }
+      }
+    }
+    super.onActivityResult(requestCode, resultCode, data)
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)

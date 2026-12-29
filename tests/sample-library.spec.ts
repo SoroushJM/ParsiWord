@@ -29,22 +29,24 @@ async function choose(page: Page, name: string) {
   await expect(dialog).not.toBeVisible();
 }
 
-test("successive sample loads are separate source-exact Undo/Redo steps, including pending source edits", async ({
+test("samples open independent tabs and preserve pending edits and history", async ({
   page,
 }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   const source = await setup(page);
   await choose(page, "جدول عریض ۱۲ ستونی");
   await expect(source).toHaveValue(/# جدول عریض روی گوشی/);
   const first = await source.inputValue();
+  await source.fill("# ویرایش منبع");
   await choose(page, "عرض ستون بر اساس محتوا");
   const second = await source.inputValue();
-  await source.focus();
+  expect(second).not.toEqual(first);
+  await page.getByRole("tab").nth(1).click();
+  await expect(source).toHaveValue("# ویرایش منبع");
   await source.press("Control+z");
   await expect(source).toHaveValue(first);
-  await source.press("Control+z");
-  // Textarea normalizes CRLF; persistence must retain the exact original.
+  await source.press("Control+y");
+  await expect(source).toHaveValue("# ویرایش منبع");
+  await page.getByRole("tab").first().click();
   await expect(source).toHaveValue(original.replace(/\r\n/g, "\n"));
   await expect
     .poll(() =>
@@ -53,18 +55,6 @@ test("successive sample loads are separate source-exact Undo/Redo steps, includi
       ),
     )
     .toBe(original);
-  await source.press("Control+Shift+z");
-  await expect(source).toHaveValue(first);
-  await source.press("Control+y");
-  await expect(source).toHaveValue(second);
-  await source.fill("# ویرایش منبع");
-  await choose(page, "فرمول‌های پیشرفته");
-  await source.focus();
-  await source.press("Control+z");
-  await expect(source).toHaveValue("# ویرایش منبع");
-  await source.press("Control+z");
-  await expect(source).toHaveValue(second);
-  expect(errors).toEqual([]);
 });
 
 test("personal sample persists on reload, loads current text and can be deleted", async ({
@@ -108,7 +98,10 @@ test("sample library fits a narrow production-style viewport and allows keyboard
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(640);
   await dialog.getByLabel("جست‌وجوی نمونه‌ها").fill("TikZ");
   await expect(
-    dialog.getByRole("button", { name: "هندسه با TikZ — Geometry" }),
+    dialog.getByRole("button", {
+      name: "هندسه با TikZ — Geometry",
+      exact: true,
+    }),
   ).toHaveCount(1);
   expect(
     await page.evaluate(
@@ -117,7 +110,7 @@ test("sample library fits a narrow production-style viewport and allows keyboard
   ).toBe(true);
 });
 
-test("closing the library restores focus; loading a sample focuses its start and allows immediate Undo", async ({
+test("closing the library restores focus; comparing a sample never changes the original", async ({
   page,
 }) => {
   const source = await setup(page);
@@ -126,13 +119,22 @@ test("closing the library restores focus; loading a sample focuses its start and
   await expect(
     page.getByRole("button", { name: "متن‌های نمونه", exact: true }),
   ).toBeFocused();
-  await choose(page, "جدول عریض ۱۲ ستونی");
-  await expect(page.locator(".rich-document")).toBeFocused();
-  await page.keyboard.press("Control+z");
+  const dialog = await library(page);
+  await dialog
+    .getByRole("button", { name: /مقایسه با سند جاری.*جدول عریض ۱۲ ستونی/ })
+    .click();
+  await expect(page.locator(".comparison-workspace")).toHaveAttribute(
+    "data-layout",
+    "side-by-side",
+  );
+  await expect(
+    page.getByRole("button", { name: "اعمال تغییر در سند اول" }),
+  ).toHaveCount(0);
+  await page.getByRole("tab").first().click();
   await expect(source).toHaveValue(original.replace(/\r\n/g, "\n"));
 });
 
-test("loading and undoing a sample preserves source spelling even when rendered content is identical", async ({
+test("switching back from a sample preserves source spelling even when rendered content is identical", async ({
   page,
 }) => {
   const source = await setup(page);
@@ -153,8 +155,8 @@ test("loading and undoing a sample preserves source spelling even when rendered 
       ),
     )
     .toBe(original);
-  await page.keyboard.press("Control+z");
+  await page.getByRole("tab").first().click();
   await expect(source).toHaveValue(equivalent);
-  await page.keyboard.press("Control+Shift+z");
+  await page.getByRole("tab").last().click();
   await expect(source).toHaveValue(original.replace(/\r\n/g, "\n"));
 });

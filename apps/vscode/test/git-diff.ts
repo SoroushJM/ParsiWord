@@ -485,6 +485,8 @@ export async function testGitDiff(
     );
     await expect(original.locator(".markdown-editor")).toHaveValue(/STAGED/);
     await expect(modified.locator(".markdown-editor")).toHaveValue(/WORKING/);
+    await expect(control(frame, "Apply to first document")).toHaveCount(0);
+    await expect(control(frame, "Apply to second document")).toBeEnabled();
     await expect(
       original
         .locator(
@@ -1767,6 +1769,8 @@ export async function testGitDiff(
     await setMode(frame, "source", "side-by-side");
     await expect(original.locator(".markdown-editor")).toHaveValue(/ORIGINAL/);
     await expect(modified.locator(".markdown-editor")).toHaveValue(/STAGED/);
+    await expect(control(frame, "Apply to first document")).toHaveCount(0);
+    await expect(control(frame, "Apply to second document")).toHaveCount(0);
     for (const side of [original, modified]) {
       await expect(side.locator(".markdown-editor")).toHaveAttribute(
         "readonly",

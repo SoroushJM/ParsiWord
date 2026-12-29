@@ -2,7 +2,8 @@ import "./host";
 import "@parsiword/core/styles.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { EditorApp, LocaleProvider } from "@parsiword/core/ui";
+import { workspaceFiles } from "./workspace-files";
+import { Workspace, LocaleProvider } from "@parsiword/core/ui";
 import { isTauri } from "@tauri-apps/api/core";
 
 if (
@@ -29,7 +30,7 @@ if (
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <LocaleProvider>
-      <EditorApp />
+      <Workspace files={workspaceFiles} />
     </LocaleProvider>
   </React.StrictMode>,
 );

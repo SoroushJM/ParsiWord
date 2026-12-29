@@ -358,6 +358,11 @@ export function compareTable(before: Table, after: Table) {
         modified: r?.start ?? after.positions[newRow]?.start ?? after.end,
       };
       groups.push({
+        tablePart: header
+          ? columns.length !== common.length
+            ? "columns"
+            : "header"
+          : "row",
         start,
         end: {
           original: l?.end ?? start.original,
