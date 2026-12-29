@@ -34,6 +34,7 @@ describe("device appearance contract", () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
     for (const id of [
+      "pureBlack",
       "turquoise",
       "pomegranate",
       "saffron",

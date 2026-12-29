@@ -3,6 +3,7 @@ export type PaletteMode = "light" | "dark";
 export type AppearanceMode = PaletteMode | "system";
 export const appearanceKey = "parsiword-appearance-v1";
 export const presetIds = [
+  "pureBlack",
   "neutral",
   "navy",
   "paper",
@@ -14,6 +15,7 @@ export const presetIds = [
 ] as const;
 export type PresetId = (typeof presetIds)[number];
 export const presetNames: Record<PresetId, string> = {
+  pureBlack: "مشکی خالص",
   neutral: "خنثی",
   navy: "سرمه‌ای",
   paper: "کاغذی",
@@ -262,6 +264,47 @@ function editorPalette(
   };
 }
 export const presets: Record<PresetId, Record<PaletteMode, Palette>> = {
+  pureBlack: {
+    light: editorPalette("light", {
+      page: "#f3f4f6",
+      surface: "#ffffff",
+      ink: "#1a1b20",
+      primary: "#202127",
+      muted: "#545862",
+      border: "#d5d7de",
+      inset: "#f0f1f5",
+      heading: "#222530",
+      warm: "#9b324f",
+      emphasis: "#5842a4",
+      string: "#006451",
+    }),
+    dark: {
+      ...editorPalette("dark", {
+        page: "#000000",
+        surface: "#000000",
+        ink: "#e1e2e6",
+        primary: "#f1f2f4",
+        muted: "#a1a1ab",
+        border: "#303034",
+        inset: "#101012",
+        heading: "#fafafa",
+        warm: "#ffa882",
+        emphasis: "#c5acff",
+        string: "#80dfc6",
+      }),
+      card: "#0b0b0c",
+      popover: "#101012",
+      accent: "#252528",
+      secondary: "#19191c",
+      ring: "#a8ccff",
+      "document-link": "#95c5ff",
+      "document-code-header": "#19191c",
+      "source-syntax-heading": "#a8ccff",
+      "source-syntax-list": "#80dfc6",
+      "syntax-literal": "#95c5ff",
+      "syntax-name": "#98d3ff",
+    },
+  },
   neutral: { light, dark },
   navy: {
     light: family(

@@ -275,6 +275,9 @@
     box-shadow 140ms,
     outline-color 140ms;
 }
+.theme-presets .theme-preset[data-black] {
+  grid-column: 1 / -1;
+}
 .theme-presets .theme-preset:is(:hover, :focus-visible) {
   box-shadow: 0 0 0 0.125rem var(--ring);
 }

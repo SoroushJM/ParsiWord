@@ -157,6 +157,11 @@ export function applyAppearance(
   }
   body.dataset.independentTheme = "true";
   const palette = paletteFor(settings, mode);
+  // Match the installed web app's title bar to the editor, including live preview.
+  const chrome = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (chrome) chrome.content = palette.background;
   for (const [role, color] of Object.entries(palette))
     body.style.setProperty(`--${role}`, color);
   const aliases: Record<string, string> = {

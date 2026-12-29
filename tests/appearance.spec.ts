@@ -83,6 +83,35 @@ test("preset previews follow display mode and persist across reloads without cha
   ).toBe(presets.aurora.dark.primary);
 });
 
+test("Pure Black switches from a light system to true black and only persists on save", async ({
+  page,
+}) => {
+  await open(page);
+  const preset = page.getByRole("radio", { name: "مشکی خالص", exact: true });
+  const bar = page.locator('meta[name="theme-color"]');
+  const previous = await bar.getAttribute("content");
+  await preset.click();
+  await expect(bar).toHaveAttribute("content", "#000000");
+  await page.getByRole("button", { name: "انصراف", exact: true }).click();
+  await expect(bar).toHaveAttribute("content", previous!);
+  await page.getByRole("button", { name: "تم", exact: true }).click();
+  await preset.click();
+  await save(page);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-display-theme",
+    "dark",
+  );
+  for (const selector of ["body", ".markdown-source-editor", ".preview-pane"]) {
+    await expect(page.locator(selector)).toHaveCSS(
+      "background-color",
+      "rgb(0, 0, 0)",
+    );
+  }
+  await expect(page.locator("textarea.markdown-editor")).toHaveValue(source);
+  await expect(bar).toHaveAttribute("content", "#000000");
+});
+
 test("live colors accept runtime CSS formats, cancel restores state, and palettes persist independently", async ({
   page,
 }) => {

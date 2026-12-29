@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   Check,
   Download,
+  MoonStar,
   Palette as PaletteIcon,
   Plus,
   RotateCcw,
@@ -418,7 +419,22 @@ function ThemePanel({
                 dir={dir}
                 value={draft.selected}
                 onValueChange={(value) => {
-                  if (value) {
+                  if (
+                    value === "pureBlack" ||
+                    (!value && draft.selected === "pureBlack")
+                  ) {
+                    clearInputs();
+                    setPalette("dark");
+                    update(
+                      {
+                        ...draft,
+                        selected: "pureBlack",
+                        mode: "dark",
+                        followHost: false,
+                      },
+                      "dark",
+                    );
+                  } else if (value) {
                     clearInputs();
                     update({ ...draft, selected: value, followHost: false });
                   }
@@ -427,12 +443,14 @@ function ThemePanel({
                 className="theme-presets"
               >
                 {presetIds.map((preset) => {
-                  const swatch = presets[preset][palette];
+                  const black = preset === "pureBlack";
+                  const swatch = presets[preset][black ? "dark" : palette];
                   return (
                     <ToggleGroupItem
                       key={preset}
                       value={preset}
                       className="theme-preset"
+                      data-black={black || undefined}
                       style={{
                         backgroundColor: swatch.background,
                         color: swatch.foreground,
@@ -450,7 +468,13 @@ function ThemePanel({
                           color: swatch["primary-foreground"],
                         }}
                       >
-                        {dir === "rtl" ? "آ" : "Aa"}
+                        {black ? (
+                          <MoonStar className="size-5" />
+                        ) : dir === "rtl" ? (
+                          "آ"
+                        ) : (
+                          "Aa"
+                        )}
                       </span>
                       <span className="theme-preset-label">
                         <span>{t(presetNames[preset])}</span>
